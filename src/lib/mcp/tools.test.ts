@@ -9,6 +9,7 @@ vi.mock("@/lib/songs/register", () => ({
 
 import { lookupSong, registerSong } from "@/lib/songs/register";
 import {
+  registerSetlisticTools,
   runAddSongFromUrl,
   runGetSong,
   runListSavedSearches,
@@ -176,6 +177,43 @@ describe("search_songs", () => {
     expect(json.missing_tags).toEqual(["無いタグ"]);
     expect(sb.rpcCalls).toHaveLength(1);
   });
+
+  it("条件省略時はタグ一覧を引かず既定値で検索し、空タグ・重複別名・除外タグのみも扱える", async () => {
+    const ctxNoTags = makeCtx({ rpc: { search_songs: { data: [] } } });
+    const res1 = await runSearchSongs(ctxNoTags, {});
+    expect(parseJson(res1).total).toBe(0);
+    expect(sb.find("tags", "select")).toEqual([]);
+
+    const ctxDup = makeCtx({
+      tables: {
+        tags: {
+          data: [
+            {
+              ...TAG_ROWS[0],
+              aliases: [{ alias: "おはこ" }, { alias: "十八番" }, { alias: "  " }],
+            },
+            TAG_ROWS[1],
+          ],
+        },
+      },
+      rpc: { search_songs: { data: [SEARCH_ROW(SONG_1, "曲1")] } },
+    });
+    const res2 = await runSearchSongs(ctxDup, {
+      include_tags: ["十八番", "おはこ", "#"],
+      exclude_tags: ["練習中"],
+    });
+    expect(parseJson(res2).total).toBe(1);
+    expect(sb.rpcCalls[0].args).toMatchObject({
+      p: { tag_include: [TAG_OHAKO], tag_exclude: [TAG_RENSHU] },
+    });
+
+    const ctxExcOnly = makeCtx({
+      tables: { tags: { data: TAG_ROWS } },
+      rpc: { search_songs: { data: [] } },
+    });
+    await runSearchSongs(ctxExcOnly, { exclude_tags: ["練習中"] });
+    expect(sb.rpcCalls[0].args).toMatchObject({ p: { tag_exclude: [TAG_RENSHU] } });
+  });
 });
 
 describe("get_song", () => {
@@ -224,6 +262,15 @@ describe("get_song", () => {
               show_in_list: false,
               hidden: true,
             },
+            {
+              id: "99999999-9999-4999-8999-999999999999",
+              name: "未入力項目",
+              field_type: "text",
+              options: [],
+              sort_order: 2,
+              show_in_list: true,
+              hidden: false,
+            },
           ],
         },
       },
@@ -263,6 +310,22 @@ describe("list_tags", () => {
       count: 12,
       aliases: ["おはこ"],
     });
+  });
+
+  it("グループ未所属・不明なグループID・tag_groups が null の場合も group_name: null で返す", async () => {
+    const ctx = makeCtx({
+      tables: {
+        tags: {
+          data: [
+            { ...TAG_ROWS[0], group_id: null },
+            { ...TAG_ROWS[1], group_id: "00000000-0000-4000-8000-000000000000" },
+          ],
+        },
+        tag_groups: { data: null },
+      },
+    });
+    const json = parseJson(await runListTags(ctx));
+    expect(json.tags.map((t: { group_name: string | null }) => t.group_name)).toEqual([null, null]);
   });
 });
 
@@ -336,6 +399,32 @@ describe("random_songs", () => {
       "不明",
     ]);
   });
+
+  it("exclude_tags・query・OR 検索・today 省略（既定の今日）でも動作する", async () => {
+    const ctx = makeCtx(
+      {
+        tables: { tags: { data: TAG_ROWS } },
+        rpc: { search_songs: { data: [SEARCH_ROW(SONG_2, "候補A", "2020-01-01")] } },
+      },
+      { today: undefined, rng: () => 0 },
+    );
+    const res = await runRandomSongs(ctx, {
+      query: "候補",
+      exclude_tags: ["練習中"],
+      tag_mode: "or",
+    });
+    expect(parseJson(res).picked_count).toBe(1);
+
+    const ctxOr = makeCtx({
+      tables: { tags: { data: TAG_ROWS } },
+      rpc: { search_songs: { data: [] } },
+    });
+    const resOr = await runRandomSongs(ctxOr, {
+      include_tags: ["不明A", "不明B"],
+      tag_mode: "or",
+    });
+    expect(parseJson(resOr).missing_tags).toEqual(["不明A", "不明B"]);
+  });
 });
 
 describe("add_song_from_url", () => {
@@ -366,9 +455,17 @@ describe("add_song_from_url", () => {
   it("重複・要確認・見つからない・取得エラー・上限エラーをそれぞれ文で返す", async () => {
     const ctx = makeCtx();
 
-    // 取得エラー
+    // 取得エラー（サービス名あり／なし）
     vi.mocked(lookupSong).mockResolvedValueOnce({ status: "error", reason: "not_url" });
     expect((await runAddSongFromUrl(ctx, { url: "hello" })).isError).toBe(true);
+    vi.mocked(lookupSong).mockResolvedValueOnce({
+      status: "error",
+      reason: "unsupported_service",
+      service: "amazon_music",
+    });
+    const unsupRes = await runAddSongFromUrl(ctx, { url: "https://music.amazon.co.jp/x" });
+    expect(unsupRes.isError).toBe(true);
+    expect(parseJson(unsupRes).service).toBe("amazon_music");
 
     // 登録済み
     vi.mocked(lookupSong).mockResolvedValueOnce({
@@ -397,6 +494,40 @@ describe("add_song_from_url", () => {
     expect(confRes.content[0].text).not.toContain("artwork");
     expect(parseJson(confRes).status).toBe("needs_confirmation");
     expect(registerSong).not.toHaveBeenCalled();
+
+    // Spotify 一致なし（自動登録しない）
+    vi.mocked(lookupSong).mockResolvedValueOnce({
+      status: "ok",
+      draft: DRAFT,
+      duplicate: null,
+      external: {
+        service: "spotify",
+        confidence: "not_found",
+        source: { draft: DRAFT, duplicate: null },
+        candidates: [],
+        itunesFailed: false,
+      },
+    });
+    const notFoundRes = await runAddSongFromUrl(ctx, { url: "https://open.spotify.com/track/xyz" });
+    expect(parseJson(notFoundRes).status).toBe("not_found");
+    expect(registerSong).not.toHaveBeenCalled();
+
+    // Spotify 確信あり＋タグ省略で自動登録
+    vi.mocked(lookupSong).mockResolvedValueOnce({
+      status: "ok",
+      draft: DRAFT,
+      duplicate: null,
+      external: {
+        service: "spotify",
+        confidence: "confident",
+        source: { draft: DRAFT, duplicate: null },
+        candidates: [],
+        itunesFailed: false,
+      },
+    });
+    vi.mocked(registerSong).mockResolvedValueOnce({ status: "ok", id: SONG_2 });
+    const confidentRes = await runAddSongFromUrl(ctx, { url: "https://open.spotify.com/track/ok" });
+    expect(parseJson(confidentRes)).toMatchObject({ status: "ok", song: { id: SONG_2, tags: [] } });
 
     // 登録時に上限エラー
     vi.mocked(lookupSong).mockResolvedValueOnce({ status: "ok", draft: DRAFT, duplicate: null });
@@ -496,6 +627,38 @@ describe("update_song_tags", () => {
       true,
     );
   });
+
+  it("remove のみ指定でき、更新後の再取得が null でも元の曲名で応答する", async () => {
+    let calls = 0;
+    const ctx = makeCtx({
+      tables: {
+        songs: () =>
+          calls++ === 0
+            ? {
+                data: {
+                  id: SONG_1,
+                  title: "夜に駆ける",
+                  artist: "YOASOBI",
+                  song_key: 0,
+                  memo: null,
+                  apple_url: null,
+                  source_service: null,
+                  source_url: null,
+                  last_sung_at: null,
+                  sung_count: 0,
+                  tags: [{ tag: { id: TAG_RENSHU, name: "練習中" } }],
+                  field_values: [],
+                },
+              }
+            : { data: null },
+        tags: { data: TAG_ROWS },
+      },
+      rpc: { bulk_edit_song_tags: { data: 1 } },
+    });
+    const res = await runUpdateSongTags(ctx, { song_id: SONG_1, remove: ["練習中"] });
+    expect(res.isError).toBeUndefined();
+    expect(parseJson(res).tags).toEqual(["練習中"]);
+  });
 });
 
 describe("record_sing", () => {
@@ -574,5 +737,52 @@ describe("record_sing", () => {
       { today: "2026-12-06" },
     );
     expect((await runRecordSing(ctxErr, { song_id: SONG_1 })).isError).toBe(true);
+  });
+
+  it("today 省略時は日本時間の今日を使う", async () => {
+    const ctx = makeCtx(
+      {
+        tables: {
+          songs: {
+            data: {
+              id: SONG_1,
+              title: "曲",
+              artist: "A",
+              song_key: 0,
+              memo: null,
+              apple_url: null,
+              source_service: null,
+              source_url: null,
+              last_sung_at: "2026-12-06",
+              sung_count: 1,
+              tags: [],
+              field_values: [],
+            },
+          },
+          sing_logs: { data: [] },
+        },
+      },
+      { today: undefined },
+    );
+    const res = await runRecordSing(ctx, { song_id: SONG_1 });
+    expect(res.isError).toBeUndefined();
+  });
+});
+
+describe("registerSetlisticTools", () => {
+  it("認証情報が欠けているコンテキストでツールを呼ぶとエラーを返す", async () => {
+    const handlers = new Map<string, (input: unknown, ctx: unknown) => Promise<McpToolResult>>();
+    const fakeServer = {
+      registerTool: vi.fn(
+        (name: string, _meta: unknown, cb: (i: unknown, c: unknown) => Promise<McpToolResult>) => {
+          handlers.set(name, cb);
+        },
+      ),
+    };
+    registerSetlisticTools(fakeServer as never);
+    expect(handlers.size).toBe(8);
+    const res = await handlers.get("list_tags")!({}, {});
+    expect(res.isError).toBe(true);
+    expect(res.content[0].text).toContain("認証情報");
   });
 });

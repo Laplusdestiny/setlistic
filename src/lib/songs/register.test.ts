@@ -161,13 +161,17 @@ describe("lookupSong: Spotify / YouTube Music", () => {
       },
     });
     vi.mocked(resolveExternal).mockResolvedValue(
-      match({ confidence: "needs_confirmation", candidates: [draft(1), draft(2)] }),
+      match({
+        confidence: "needs_confirmation",
+        candidates: [draft(1), draft(2), { ...draft(3), appleTrackId: null }],
+      }),
     );
     const r = await lookupSong(sb.client as never, SPOTIFY);
     expect(r.status === "ok" && r.draft).toEqual(draft(1));
     expect(r.status === "ok" && r.external?.candidates).toEqual([
       { draft: draft(1), duplicate: null },
       { draft: draft(2), duplicate: { id: "s2", title: "群青" } },
+      { draft: { ...draft(3), appleTrackId: null }, duplicate: null },
     ]);
   });
 

@@ -132,4 +132,14 @@ describe("ConsentForm", () => {
     expect(denyConsentAction).toHaveBeenCalledWith("auth-1");
     expect(await screen.findByRole("alert")).toHaveTextContent("拒否できませんでした");
   });
+
+  it("エラーが返らなければアラートを表示しない", async () => {
+    const user = userEvent.setup();
+    vi.mocked(approveConsentAction).mockResolvedValue(undefined as never);
+
+    render(<ConsentForm authorizationId="auth-2" />);
+    await user.click(screen.getByRole("button", { name: "許可する" }));
+    expect(approveConsentAction).toHaveBeenCalledWith("auth-2");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

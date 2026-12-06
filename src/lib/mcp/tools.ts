@@ -388,11 +388,9 @@ export async function runRandomSongs(
   const picked: SongRow[] = [];
   const target = Math.min(count, pool.length);
   while (picked.length < target) {
-    const choice = pickRandom(pool, ctx.rng);
-    if (!choice) break;
+    const choice = pickRandom(pool, ctx.rng)!;
     picked.push(choice);
-    const idx = pool.indexOf(choice);
-    if (idx >= 0) pool.splice(idx, 1);
+    pool.splice(pool.indexOf(choice), 1);
   }
 
   return okResult(
@@ -658,7 +656,7 @@ export function registerSetlisticTools(server: McpServer) {
         "自分のセトリにあるタグの一覧（グループ名・曲数・別名）を取得します。タグの削除やグループ編集はできません。",
       inputSchema: emptyInputSchema,
     },
-    withAuth((ctx) => runListTags(ctx)),
+    withAuth(runListTags),
   );
 
   server.registerTool(
@@ -669,7 +667,7 @@ export function registerSetlisticTools(server: McpServer) {
         "保存してある検索条件の一覧（名前と条件の要約）を取得します。保存や削除はできません。",
       inputSchema: emptyInputSchema,
     },
-    withAuth((ctx) => runListSavedSearches(ctx)),
+    withAuth(runListSavedSearches),
   );
 
   server.registerTool(

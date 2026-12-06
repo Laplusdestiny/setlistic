@@ -85,12 +85,13 @@ describe("POST /api/mcp", () => {
           ],
         },
         tag_groups: { data: [] },
+        saved_searches: { data: [] },
       },
     });
     vi.mocked(clientFromBearer).mockResolvedValue({
       supabase: sb.client as never,
       userId: "user-1",
-      clientId: "client-1",
+      clientId: null,
     });
 
     // 1. initialize
@@ -147,5 +148,27 @@ describe("POST /api/mcp", () => {
     const callJson = await parseMcpResponse(callRes);
     expect(callJson.result.isError).toBeFalsy();
     expect(callJson.result.content[0].text).toContain("十八番");
+
+    // 4. tools/call (list_saved_searches)
+    vi.mocked(clientFromBearer).mockResolvedValue({
+      supabase: sb.client as never,
+      userId: "user-1",
+      clientId: "client-1",
+    });
+    const savedRes = await POST(
+      mcpRequest(
+        {
+          jsonrpc: "2.0",
+          id: 4,
+          method: "tools/call",
+          params: { name: "list_saved_searches", arguments: {} },
+        },
+        "valid-token",
+      ),
+    );
+    expect(savedRes.status).toBe(200);
+    const savedJson = await parseMcpResponse(savedRes);
+    expect(savedJson.result.isError).toBeFalsy();
+    expect(savedJson.result.content[0].text).toContain("保存した検索");
   });
 });

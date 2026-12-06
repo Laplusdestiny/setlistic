@@ -45,11 +45,23 @@ describe("lookupFromUrl", () => {
     expect(requireUser).toHaveBeenCalledOnce();
     expect(r).toEqual({ status: "ok", draft: draft(5), duplicate: null });
   });
+
+  it("未指定の入力は空文字として扱う", async () => {
+    expect(await lookupFromUrl(undefined as never)).toEqual({
+      status: "error",
+      reason: "empty",
+      service: undefined,
+    });
+  });
 });
 
 describe("searchSongsAction", () => {
   it("2文字未満は API を呼ばない", async () => {
     expect(await searchSongsAction(" 夜 ")).toEqual({ status: "error", reason: "too_short" });
+    expect(await searchSongsAction(undefined as never)).toEqual({
+      status: "error",
+      reason: "too_short",
+    });
     expect(searchTracks).not.toHaveBeenCalled();
   });
 

@@ -26,8 +26,11 @@ beforeEach(() => {
 });
 
 describe("approveConsentAction", () => {
-  it("空の authorizationId はエラーを返す", async () => {
+  it("空・未指定の authorizationId はエラーを返す", async () => {
     expect(await approveConsentAction("   ")).toEqual({
+      error: "リンクが正しくありません。もう一度、AI アプリから接続し直してください。",
+    });
+    expect(await approveConsentAction(undefined as never)).toEqual({
       error: "リンクが正しくありません。もう一度、AI アプリから接続し直してください。",
     });
     expect(requireUser).not.toHaveBeenCalled();
@@ -52,8 +55,11 @@ describe("approveConsentAction", () => {
 });
 
 describe("denyConsentAction", () => {
-  it("空の authorizationId はエラーを返す", async () => {
+  it("空・未指定の authorizationId はエラーを返す", async () => {
     expect(await denyConsentAction("")).toEqual({
+      error: "リンクが正しくありません。もう一度、AI アプリから接続し直してください。",
+    });
+    expect(await denyConsentAction(undefined as never)).toEqual({
       error: "リンクが正しくありません。もう一度、AI アプリから接続し直してください。",
     });
   });
