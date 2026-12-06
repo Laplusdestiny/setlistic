@@ -7,12 +7,15 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/auth/callback")).toBe(true);
     expect(isPublicPath("/privacy")).toBe(true);
     expect(isPublicPath("/api/health")).toBe(true);
+    expect(isPublicPath("/api/mcp")).toBe(true);
+    expect(isPublicPath("/.well-known/oauth-protected-resource")).toBe(true);
     expect(isPublicPath("/help")).toBe(true);
   });
   it("それ以外は非公開", () => {
     expect(isPublicPath("/")).toBe(false);
     expect(isPublicPath("/add")).toBe(false);
     expect(isPublicPath("/welcome")).toBe(false);
+    expect(isPublicPath("/oauth/consent")).toBe(false);
     expect(isPublicPath("/loginx")).toBe(false);
     expect(isPublicPath("/api/export")).toBe(false);
     expect(isPublicPath("/api/import")).toBe(false);

@@ -28,6 +28,7 @@ const TOC: { id: HelpSection; label: string }[] = [
   { id: "search", label: "曲を探す" },
   { id: "homeScreen", label: "ホーム画面に追加する" },
   { id: "pc", label: "PCで使う" },
+  { id: "ai", label: "AIから使う" },
   { id: "data", label: "データの書き出し・取り込み" },
   { id: "account", label: "アカウント" },
   { id: "contact", label: "お問い合わせ" },
@@ -355,6 +356,38 @@ export default function HelpPage() {
           <p>
             スマホと同じGoogleアカウントでログインすれば、同じセトリが表示されます（データはアカウントに保存されます）。
           </p>
+        </section>
+
+        <section id={id("ai")} aria-labelledby="h-ai">
+          <h2 id="h-ai">AIから使う</h2>
+          <p>
+            Claude などの MCP に対応した AI アプリに Setlistic
+            をつなぐと、会話からセトリを探したり、曲を登録したり、歌唱記録を残したりできます。
+          </p>
+          <h3>つなぎ方（Claude の場合）</h3>
+          <ol>
+            <li>Claude（Web・スマホ）の「設定」→「コネクタ」→「カスタムコネクタを追加」を開く</li>
+            <li>
+              URL に <code>https://setlistic.laplusdestiny.com/api/mcp</code> を入れて追加する
+            </li>
+            <li>Setlistic の画面が開くので、ログインして内容を確認し、「許可する」を押す</li>
+          </ol>
+          <h3>頼み方の例</h3>
+          <ul>
+            <li>「最近歌ってない十八番を3曲出して」</li>
+            <li>「この URL の曲を登録して『練習中』を付けて」</li>
+            <li>「今の曲を、歌いやすさ 2 で記録して」</li>
+          </ul>
+          <h3>できること・できないこと</h3>
+          <ul>
+            <li>
+              できること：曲やタグ・保存した検索を見る／今日歌っていない曲からランダムに選ぶ／URL
+              から曲を登録する／タグを付け外しする／歌唱記録を残す
+            </li>
+            <li>できないこと：曲やタグ・歌唱記録の削除、アカウントの操作はできません</li>
+          </ul>
+          <h3>接続をやめるとき</h3>
+          <p>AI アプリ側の設定画面で、追加した Setlistic のコネクタを削除してください。</p>
         </section>
 
         <section id={id("data")} aria-labelledby="h-data">

@@ -168,6 +168,19 @@ insert into public.allowed_emails (email_hash) values ('<上で出た64文字>')
 - Google の OAuth クライアント：承認済みのリダイレクト URI は `https://<project>.supabase.co/auth/v1/callback`
 - Supabase の Site URL / Redirect URLs：`https://setlistic.laplusdestiny.com/**`、`http://localhost:3000/**`、（Vercel プレビューを使うなら）`https://setlistic-*-laplus-destiny.vercel.app/**`
 
+## AI からの接続（MCP）
+
+Claude などの MCP 対応 AI アプリから Setlistic を操作する機能（`/api/mcp`）は、Supabase Auth の OAuth 2.1 サーバーを使う。本番の Supabase ダッシュボードで次を設定・確認する。
+
+1. **JWT 署名鍵の確認**（Project Settings → JWT Keys）：署名鍵が非対称鍵（RS256 / ES256）になっているか確認する。HS256 のままだとトークン検証のたびに Auth サーバーへ問い合わせが発生する（非対称鍵なら JWKS でローカル検証できる）
+2. **OAuth 2.1 サーバーの有効化**（Authentication → OAuth Server）：
+   - OAuth 2.1 Server を有効にする
+   - 認可パス（Authorization Path）に `/oauth/consent` を設定する
+   - 動的クライアント登録（Dynamic Client Registration）を有効にする
+3. **Site URL の確認**（Authentication → URL Configuration）：Site URL が `https://setlistic.laplusdestiny.com` になっているか確認する
+4. **登録済みクライアントの定期確認**（Authentication → OAuth Apps）：心当たりのないクライアントが登録されていれば削除する
+5. **接続の解除**：利用者が接続をやめたいときは、AI アプリ側でカスタムコネクタを削除する（Setlistic 側の解除画面は #71 で対応予定）
+
 ## 実機確認チェックリスト（iPhone Safari）
 
 - [ ] ホーム画面に追加 → Setlistic のアイコンとタイトルで表示される
