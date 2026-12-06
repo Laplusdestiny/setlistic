@@ -151,7 +151,7 @@ export async function clientFromBearer(token: string | null | undefined) {
 ### 6.3 ログイン前に開ける道を足す：`src/lib/auth/paths.ts`
 - `PUBLIC_PATHS` に `"/api/mcp"` と `"/.well-known"` を足す（proxy が `/login` に転送しないように。MCP ルートは自分で 401 を返す）
 - `/oauth/consent` は足さない（ログインが必要。未ログインなら proxy が `/login?next=/oauth/consent?authorization_id=…` に送り、ログイン後に戻る）
-- テスト：`src/lib/auth/paths.test.ts`（あれば）に追記
+- テスト：`src/lib/auth/paths.test.ts` に追記
 
 ### 6.4 同意画面：`src/app/oauth/consent/`
 - `page.tsx`（`Suspense` ＋ Loader。`/welcome` と同じく、アプリの外枠（サイドバー）なしの単独ページ）
