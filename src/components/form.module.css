@@ -116,6 +116,15 @@
   cursor: pointer;
 }
 
+.dark:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.dark:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .stepper {
   display: flex;
   align-items: center;
@@ -132,6 +141,10 @@
   font: inherit;
   font-size: 18px;
   cursor: pointer;
+}
+
+.step:hover {
+  background: var(--color-selected-row);
 }
 
 .keyValue {

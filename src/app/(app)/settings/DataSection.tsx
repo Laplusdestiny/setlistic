@@ -78,6 +78,7 @@ export function DataSection() {
           id={`${id}-f`}
           ref={input}
           type="file"
+          className={styles.fileInput}
           accept="application/json,.json"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />

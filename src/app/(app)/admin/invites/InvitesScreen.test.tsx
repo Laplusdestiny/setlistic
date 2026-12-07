@@ -27,13 +27,10 @@ const invites = [
   row({ emailHash: "actv03", label: "同僚", userId: "u3" }),
 ];
 
-let confirm: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.clearAllMocks();
-  confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
 });
 afterEach(() => {
-  confirm.mockRestore();
   // navigator.share / clipboard の差し替えを戻す
   Reflect.deleteProperty(navigator, "share");
   Reflect.deleteProperty(navigator, "clipboard");
@@ -65,13 +62,18 @@ describe("InvitesScreen: 一覧", () => {
 
   it("招待の取り消しは確認してから", async () => {
     vi.mocked(revokeInviteAction).mockResolvedValue({ status: "ok" });
-    confirm.mockReturnValueOnce(false);
     render(<InvitesScreen invites={invites} />);
     const btn = screen.getByRole("button", { name: "招待を取り消す" });
     await userEvent.click(btn);
+    const dialog = screen.getByRole("dialog", { name: "「大学の友人」 の招待を取り消しますか？" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
     expect(revokeInviteAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
     await userEvent.click(btn);
-    expect(confirm).toHaveBeenLastCalledWith("「大学の友人」 の招待を取り消しますか？");
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "招待を取り消す" }),
+    );
     expect(revokeInviteAction).toHaveBeenCalledWith({ hash: "pend01", deleteUser: false });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });
@@ -83,11 +85,14 @@ describe("InvitesScreen: 一覧", () => {
     });
     render(<InvitesScreen invites={invites} />);
     await userEvent.click(screen.getAllByRole("button", { name: "アクセスを止める" })[0]);
-    expect(confirm).toHaveBeenLastCalledWith(
-      expect.stringMatching(/^識別 actv02 のアクセスを止めます/),
+    const dialog = screen.getByRole("dialog", { name: "識別 actv02 のアクセスを止めますか？" });
+    expect(dialog).toHaveTextContent(
+      "アカウントと、登録した曲・タグなどのデータがすべて削除されます",
     );
+    await userEvent.click(within(dialog).getByRole("button", { name: "アクセスを止める" }));
     expect(revokeInviteAction).toHaveBeenCalledWith({ hash: "actv02", deleteUser: true });
     expect(await screen.findByRole("alert")).toHaveTextContent("この操作は管理者だけができます。");
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(refresh).not.toHaveBeenCalled();
   });
 });

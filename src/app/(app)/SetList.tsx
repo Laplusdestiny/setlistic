@@ -404,7 +404,7 @@ export function SetList({
           {total === 0 ? (
             <div className={styles.empty}>
               <p>まだ曲がありません。</p>
-              <p>Apple Music の曲のURLを貼り付けて、最初の1曲を登録しましょう。</p>
+              <p>音楽アプリの曲のURLを貼り付けて、最初の1曲を登録しましょう。</p>
               <Link href="/add" className={styles.cta}>
                 ＋ 曲を登録
               </Link>

@@ -67,7 +67,12 @@
   cursor: pointer;
 }
 
+.delete:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
 .apply:disabled,
 .delete:disabled {
   opacity: 0.5;
+  cursor: not-allowed;
 }

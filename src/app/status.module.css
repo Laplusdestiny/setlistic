@@ -2,7 +2,8 @@
   max-width: 440px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 96px 28px 40px;
+  padding: calc(96px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right))
+    calc(40px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -61,5 +62,10 @@
 .secondary {
   border: 1px solid var(--color-border);
   background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.secondary:hover {
+  background: var(--color-selected-row);
   color: var(--color-ink);
 }

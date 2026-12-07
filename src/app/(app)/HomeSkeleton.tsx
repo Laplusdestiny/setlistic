@@ -75,7 +75,6 @@ export function HomeSkeleton() {
                 <ol className={home.list}>
                   {Array.from({ length: ROWS }, (_, i) => (
                     <li key={i} className={styles.row}>
-                      <span className={styles.num}>{String(i + 1).padStart(2, "0")}</span>
                       <span className={styles.lines}>
                         <span className={`${styles.bar} ${styles.title}`} style={delay(i)} />
                         <span className={`${styles.bar} ${styles.artist}`} style={delay(i)} />

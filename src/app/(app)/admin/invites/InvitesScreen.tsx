@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { inviteMessage, isPending, shortHash, type InviteRow } from "@/lib/invites";
 import { addInviteAction, revokeInviteAction } from "./actions";
 import styles from "./invites.module.css";
@@ -15,6 +16,9 @@ const dateJa = (iso: string) =>
     year: "numeric",
   });
 
+const inviteTargetName = (row: InviteRow) =>
+  row.label ? `「${row.label}」` : `識別 ${shortHash(row.emailHash)}`;
+
 export function InvitesScreen({ invites }: { invites: InviteRow[] }) {
   const router = useRouter();
   const id = useId();
@@ -23,6 +27,7 @@ export function InvitesScreen({ invites }: { invites: InviteRow[] }) {
   const [added, setAdded] = useState<string | null>(null); // 追加した直後に出す案内文
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [revoking, setRevoking] = useState<{ row: InviteRow; deleteUser: boolean } | null>(null);
   const [pending, start] = useTransition();
 
   function add() {
@@ -39,19 +44,16 @@ export function InvitesScreen({ invites }: { invites: InviteRow[] }) {
     });
   }
 
-  function revoke(row: InviteRow, deleteUser: boolean) {
-    const who = row.label ? `「${row.label}」` : `識別 ${shortHash(row.emailHash)}`;
-    const ok = window.confirm(
-      deleteUser
-        ? `${who} のアクセスを止めます。\nアカウントと、登録した曲・タグなどのデータがすべて削除されます。元に戻せません。\n（必要なら、先に相手にエクスポートしてもらってください）\n\n続けますか？`
-        : `${who} の招待を取り消しますか？`,
-    );
-    if (!ok) return;
+  function confirmRevoke(row: InviteRow, deleteUser: boolean) {
     setError(null);
     start(async () => {
-      const res = await revokeInviteAction({ hash: row.emailHash, deleteUser });
-      if (res.status === "ok") router.refresh();
-      else setError(res.message);
+      try {
+        const res = await revokeInviteAction({ hash: row.emailHash, deleteUser });
+        if (res.status === "ok") router.refresh();
+        else setError(res.message);
+      } finally {
+        setRevoking(null);
+      }
     });
   }
 
@@ -221,7 +223,7 @@ export function InvitesScreen({ invites }: { invites: InviteRow[] }) {
                           type="button"
                           className={styles.dangerLink}
                           disabled={pending}
-                          onClick={() => revoke(r, false)}
+                          onClick={() => setRevoking({ row: r, deleteUser: false })}
                         >
                           招待を取り消す
                         </button>
@@ -230,7 +232,7 @@ export function InvitesScreen({ invites }: { invites: InviteRow[] }) {
                           type="button"
                           className={styles.dangerLink}
                           disabled={pending}
-                          onClick={() => revoke(r, true)}
+                          onClick={() => setRevoking({ row: r, deleteUser: true })}
                         >
                           アクセスを止める
                         </button>
@@ -246,6 +248,27 @@ export function InvitesScreen({ invites }: { invites: InviteRow[] }) {
           </p>
         </section>
       </div>
+
+      {revoking && (
+        <ConfirmDialog
+          open
+          title={
+            revoking.deleteUser
+              ? `${inviteTargetName(revoking.row)} のアクセスを止めますか？`
+              : `${inviteTargetName(revoking.row)} の招待を取り消しますか？`
+          }
+          description={
+            revoking.deleteUser
+              ? "アカウントと、登録した曲・タグなどのデータがすべて削除されます。元に戻せません。\n（必要なら、先に相手にエクスポートしてもらってください）"
+              : "許可リストから外れ、このメールアドレスではログインできなくなります。"
+          }
+          confirmLabel={revoking.deleteUser ? "アクセスを止める" : "招待を取り消す"}
+          pending={pending}
+          pendingLabel="処理中…"
+          onConfirm={() => confirmRevoke(revoking.row, revoking.deleteUser)}
+          onCancel={() => setRevoking(null)}
+        />
+      )}
     </div>
   );
 }

@@ -7,7 +7,8 @@
 .header {
   display: flex;
   align-items: center;
-  padding: 20px 20px 8px;
+  padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 8px
+    calc(20px + env(safe-area-inset-left));
 }
 
 .back {
@@ -22,5 +23,17 @@
 }
 
 .body {
-  padding: 4px 20px 40px;
+  padding: 4px 20px calc(40px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 900px) {
+  .back {
+    display: none;
+  }
+  .header {
+    padding: 28px 32px 8px;
+  }
+  .body {
+    padding: 4px 32px 40px;
+  }
 }

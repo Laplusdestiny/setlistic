@@ -2,14 +2,15 @@
   max-width: 1000px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding-bottom: 48px;
+  padding-bottom: calc(48px + env(safe-area-inset-bottom));
 }
 
 .header {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 20px 20px 8px;
+  padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 8px
+    calc(20px + env(safe-area-inset-left));
 }
 
 .header h1 {
@@ -436,8 +437,14 @@
 }
 
 @media (min-width: 900px) {
+  .back {
+    display: none;
+  }
   .header {
-    padding: 24px 32px 8px;
+    padding: 28px 32px 8px;
+  }
+  .header h1 {
+    font-size: 22px;
   }
   .periods {
     padding: 4px 32px 16px;

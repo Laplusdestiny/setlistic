@@ -35,7 +35,8 @@
   justify-content: space-between;
   /* 横は詰める：幅 320px の iPhone でも、ロゴと右上の3つのボタンを1行に収める */
   gap: 12px 8px;
-  padding: 20px 20px 12px;
+  padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 12px
+    calc(20px + env(safe-area-inset-left));
 }
 
 .brand {
@@ -394,12 +395,12 @@
   justify-content: center;
   border-radius: var(--radius-fab);
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .tabbar .fab:hover {
   background: var(--color-primary-hover);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 /* ───────── 検索欄・条件の要約・絞り込みパネル ───────── */
@@ -448,10 +449,10 @@
   outline: none;
 }
 
-.searchBox:focus-within {
+.searchBox:has(input:focus) {
   border-color: var(--color-primary);
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .detailLink {
@@ -536,7 +537,7 @@
 @media (min-width: 900px) {
   .header {
     column-gap: 12px;
-    padding: 24px 32px 16px;
+    padding: 28px 32px 16px;
   }
   .brand {
     display: none;

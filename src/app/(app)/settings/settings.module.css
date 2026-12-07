@@ -8,7 +8,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 20px 20px 8px;
+  padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 8px
+    calc(20px + env(safe-area-inset-left));
 }
 
 .header h1 {
@@ -32,7 +33,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 4px 20px 48px;
+  padding: 4px 20px calc(48px + env(safe-area-inset-bottom));
 }
 
 .nav {
@@ -148,6 +149,31 @@ textarea.input {
   line-height: 1.6;
 }
 
+.fileInput {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.fileInput::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.fileInput::file-selector-button:hover {
+  background: var(--color-selected-row);
+}
+
 .hint {
   margin: 0;
   font-size: 12px;
@@ -230,7 +256,7 @@ textarea.input {
   align-self: flex-start;
 }
 
-.primary:hover {
+.primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
 }
 
@@ -249,7 +275,10 @@ textarea.input {
   border: 0;
   background: var(--color-ink);
   color: var(--color-on-primary);
-  font-size: 13px;
+}
+
+.dark:hover:not(:disabled) {
+  opacity: 0.88;
 }
 
 .dangerSolid {
@@ -257,6 +286,10 @@ textarea.input {
   background: var(--color-danger);
   color: var(--color-on-primary);
   font-weight: 700;
+}
+
+.dangerSolid:hover:not(:disabled) {
+  opacity: 0.9;
 }
 
 .primary:disabled,
@@ -276,8 +309,11 @@ textarea.input {
   color: var(--color-danger);
   font: inherit;
   font-size: 14px;
-  text-decoration: underline;
   cursor: pointer;
+}
+
+.dangerLink:hover {
+  text-decoration: underline;
 }
 
 .links {
@@ -409,6 +445,10 @@ textarea.input {
   color: var(--color-ink);
 }
 
+.dialog:focus-visible {
+  outline: none;
+}
+
 .dialog::backdrop {
   background: rgb(30 28 24 / 0.45);
 }
@@ -419,13 +459,25 @@ textarea.input {
 }
 
 .dialog p {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   font-size: 14px;
   line-height: 1.7;
 }
 
+.dialog .error {
+  margin-top: 10px;
+}
+
 .dialog .buttons {
+  display: flex;
+  gap: 8px;
   margin-top: 14px;
+}
+
+.dialog .buttons > * {
+  flex: 1;
+  min-height: 48px;
+  font-size: 15px;
 }
 
 @media (min-width: 900px) {

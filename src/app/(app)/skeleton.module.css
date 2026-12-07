@@ -13,7 +13,7 @@
 .bar {
   display: block;
   border-radius: 6px;
-  background: #e2dbcb;
+  background: var(--color-skeleton);
   animation: pulse 1.4s ease-in-out infinite alternate;
   animation-delay: calc(var(--i, 0) * 0.1s);
 }
@@ -40,14 +40,6 @@
 
 .row:last-child {
   border-bottom: 0;
-}
-
-.num {
-  flex: none;
-  font-family: var(--font-hand);
-  font-size: 14px;
-  color: var(--color-ink-faint);
-  opacity: 0.6;
 }
 
 .lines {
@@ -110,7 +102,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #1f2a44;
+  background: var(--color-primary);
   animation: blink 1.2s ease-in-out infinite;
 }
 

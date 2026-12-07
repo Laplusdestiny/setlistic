@@ -15,6 +15,11 @@
   --color-success: #1f6b3a;
   --color-danger: #a3341c;
   --color-on-primary: #ffffff;
+  --color-surface-muted: #e9e3d6;
+  --color-skeleton: #e2dbcb;
+  --color-warn-bg: #fbf3d6;
+  --color-warn-border: #c9a227;
+  --color-warn-fg: #6b5200;
 
   --radius-chip: 999px;
   --radius-fab: 18px;

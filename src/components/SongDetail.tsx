@@ -18,6 +18,7 @@ import { supportedServicesText } from "@/lib/songs/services";
 import type { SingState, SongRow } from "@/lib/songs/queries";
 import { planSingable, SINGABLE_TAG, type SingablePlan } from "@/lib/tags/singable";
 import type { GroupOption, NewTag, TagOption } from "@/lib/tags/types";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { FieldInputs } from "./FieldInputs";
 import { KeyStepper } from "./KeyStepper";
 import { TagPicker } from "./TagPicker";
@@ -60,7 +61,7 @@ export function SongDetail({
   const [singOpen, setSingOpen] = useState(false);
   const [sing, setSing] = useState(initialSing);
   const [error, setError] = useState<string | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   // 記録したあと、練習中・歌いたいの曲なら「歌える」に付け替えるかを聞く（Issue #65）
   const [promote, setPromote] = useState<SingablePlan | null>(null);
@@ -187,12 +188,11 @@ export function SongDetail({
   function confirmDelete() {
     start(async () => {
       const res = await deleteSongAction(song.id);
+      setConfirmOpen(false);
       if (res.status === "ok") {
-        dialog.current?.close();
         router.refresh();
         onDeleted();
       } else {
-        dialog.current?.close();
         setError(res.message);
       }
     });
@@ -478,7 +478,7 @@ export function SongDetail({
                 disabled={pending}
                 onClick={() => setSingOpen(false)}
               >
-                やめる
+                キャンセル
               </button>
             </div>
           </form>
@@ -527,31 +527,20 @@ export function SongDetail({
         )}
       </section>
 
-      <button type="button" className={styles.danger} onClick={() => dialog.current?.showModal()}>
+      <button type="button" className={styles.danger} onClick={() => setConfirmOpen(true)}>
         この曲を削除
       </button>
 
-      <dialog ref={dialog} className={styles.dialog} aria-labelledby={`dt-${song.id}`}>
-        <h2 id={`dt-${song.id}`}>この曲を削除しますか？</h2>
-        <p>「{song.title}」と、その歌唱記録・タグの紐づけがすべて消えます。元に戻せません。</p>
-        <div className={styles.buttons}>
-          <button
-            type="button"
-            className={styles.secondary}
-            onClick={() => dialog.current?.close()}
-          >
-            キャンセル
-          </button>
-          <button
-            type="button"
-            className={styles.dangerSolid}
-            disabled={pending}
-            onClick={confirmDelete}
-          >
-            {pending ? "削除中…" : "削除する"}
-          </button>
-        </div>
-      </dialog>
+      <ConfirmDialog
+        open={confirmOpen}
+        title="この曲を削除しますか？"
+        description={`「${song.title}」と、その歌唱記録・タグの紐づけがすべて消えます。元に戻せません。`}
+        confirmLabel="削除する"
+        pending={pending}
+        pendingLabel="削除中…"
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
 
       {promote && (
         <dialog

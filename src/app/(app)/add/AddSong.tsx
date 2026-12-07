@@ -265,7 +265,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
             </svg>
           </button>
         ) : (
-          <Link href="/" className={styles.iconLink} aria-label="閉じる">
+          <Link href="/" className={`${styles.iconLink} ${styles.backOnly}`} aria-label="閉じる">
             <svg
               width="22"
               height="22"
@@ -405,11 +405,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                   </button>
 
                   <section aria-labelledby="svc-h" className={styles.panel}>
-                    <h2
-                      id="svc-h"
-                      className={styles.sectionTitle}
-                      style={{ fontWeight: 500, color: "var(--color-ink-muted)", fontSize: 13 }}
-                    >
+                    <h2 id="svc-h" className={styles.mutedHeading}>
                       対応サービス
                     </h2>
                     <ul className={styles.services}>
@@ -456,8 +452,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                           <span className={styles.songArtist}>{draft.artist}</span>
                           <button
                             type="button"
-                            className={styles.linkButton}
-                            style={{ alignSelf: "flex-start", padding: 0, fontSize: 12 }}
+                            className={`${styles.linkButton} ${styles.editLink}`}
                             onClick={() => setEditing(true)}
                           >
                             曲名・アーティストを修正
@@ -540,11 +535,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                         />
                       </div>
                     )}
-                    <Link
-                      href="/settings#fields"
-                      className={styles.linkButton}
-                      style={{ alignSelf: "flex-start" }}
-                    >
+                    <Link href="/settings#fields" className={styles.linkButton}>
                       ＋ 項目を追加・編集（設定）
                     </Link>
                   </section>
@@ -564,7 +555,6 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
               <Link
                 href="/"
                 className={`${styles.secondary} ${styles.onlyWide}`}
-                style={{ textDecoration: "none" }}
                 onClick={() => startTransition(() => reset(null))}
               >
                 キャンセル

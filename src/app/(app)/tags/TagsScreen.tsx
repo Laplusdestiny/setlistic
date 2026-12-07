@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { conditionsToHref, EMPTY_CONDITIONS } from "@/lib/search/conditions";
 import { planKaraokeTags } from "@/lib/tags/karaoke";
 import { GROUP_NAME_MAX, moveItem, placeItem } from "@/lib/tags/manage";
@@ -44,6 +45,7 @@ export function TagsScreen({ groups, tags }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [editingGroup, setEditingGroup] = useState<{ id: string; name: string } | null>(null);
+  const [deletingGroup, setDeletingGroup] = useState<GroupOption | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -75,14 +77,22 @@ export function TagsScreen({ groups, tags }: Props) {
   if (loose.length > 0 || (mode === "manage" && !needle))
     sections.push({ group: null, tags: loose });
 
-  function run(fn: () => Promise<{ status: string; message?: string }>, after?: () => void) {
+  function run(
+    fn: () => Promise<{ status: string; message?: string }>,
+    after?: () => void,
+    onDone?: () => void,
+  ) {
     setMessage(null);
     start(async () => {
-      const res = await fn();
-      if (res.status === "ok") {
-        after?.();
-        router.refresh();
-      } else setMessage(res.message ?? "うまくいきませんでした");
+      try {
+        const res = await fn();
+        if (res.status === "ok") {
+          after?.();
+          router.refresh();
+        } else setMessage(res.message ?? "うまくいきませんでした");
+      } finally {
+        onDone?.();
+      }
     });
   }
 
@@ -266,7 +276,7 @@ export function TagsScreen({ groups, tags }: Props) {
                           className={styles.text}
                           onClick={() => setEditingGroup(null)}
                         >
-                          やめる
+                          キャンセル
                         </button>
                       </form>
                     ) : (
@@ -303,14 +313,7 @@ export function TagsScreen({ groups, tags }: Props) {
                               type="button"
                               className={styles.textDanger}
                               disabled={pending}
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    `グループ「${s.group!.name}」を削除しますか？\n中のタグは消えず、「マイタグ」に移ります。`,
-                                  )
-                                )
-                                  run(() => deleteGroupAction(s.group!.id));
-                              }}
+                              onClick={() => setDeletingGroup(s.group!)}
                             >
                               削除
                             </button>
@@ -439,6 +442,25 @@ export function TagsScreen({ groups, tags }: Props) {
       >
         {!wide && editor}
       </dialog>
+
+      {deletingGroup && (
+        <ConfirmDialog
+          open
+          title={`グループ「${deletingGroup.name}」を削除しますか？`}
+          description="中のタグは消えず、「マイタグ」に移ります。"
+          confirmLabel="削除する"
+          pending={pending}
+          pendingLabel="削除中…"
+          onConfirm={() =>
+            run(
+              () => deleteGroupAction(deletingGroup.id),
+              undefined,
+              () => setDeletingGroup(null),
+            )
+          }
+          onCancel={() => setDeletingGroup(null)}
+        />
+      )}
     </div>
   );
 }
@@ -580,7 +602,7 @@ function InlineAdd({
         追加
       </button>
       <button type="button" className={styles.text} onClick={close}>
-        やめる
+        キャンセル
       </button>
     </form>
   );
