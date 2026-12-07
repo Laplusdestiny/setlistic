@@ -26,6 +26,28 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.16.1",
+    date: "2026-12-07",
+    changes: [
+      {
+        kind: "change",
+        text: "削除やタグ統合などの確認画面を、ブラウザのポップアップではなくアプリ内のダイアログに統一しました",
+      },
+      {
+        kind: "change",
+        text: "ボタンの大きさや見た目、「キャンセル」の表記を画面全体でそろえました",
+      },
+      {
+        kind: "fix",
+        text: "PC で「振り返り」「検索」「曲の詳細」画面を開いたときに不要な戻るボタンが出ていたのを直しました",
+      },
+      {
+        kind: "fix",
+        text: "セトリの読み込み中に不要な曲番号が出ていた点や、一部の画面でボタンが押しづらかった・画面の端に重なりやすかった箇所を直しました",
+      },
+    ],
+  },
+  {
     version: "0.16.0",
     date: "2026-11-28",
     changes: [
