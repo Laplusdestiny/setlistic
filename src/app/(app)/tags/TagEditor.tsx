@@ -89,7 +89,7 @@ export function TagEditor({ tag, tags, groups, onClose }: Props) {
           />
           <button
             type="submit"
-            className={styles.dark}
+            className={styles.primary}
             disabled={pending || !name.trim() || name === tag.name}
           >
             保存

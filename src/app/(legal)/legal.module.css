@@ -25,8 +25,10 @@
 }
 
 .article h2 {
-  margin: 28px 0 6px;
-  font-size: 17px;
+  margin: 32px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--color-divider-dashed);
+  font-size: 19px;
 }
 
 .article p,

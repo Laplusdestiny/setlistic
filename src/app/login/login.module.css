@@ -102,6 +102,7 @@
   padding: 12px 14px;
   border: 1px solid var(--color-success);
   border-radius: var(--radius-control);
+  background: var(--color-success-bg);
   color: var(--color-success);
   font-size: 13px;
   line-height: 1.6;

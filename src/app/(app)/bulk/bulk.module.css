@@ -180,10 +180,11 @@
 
 .empty {
   margin: 0;
-  padding: 24px;
+  padding: 24px 16px;
   text-align: center;
   color: var(--color-ink-muted);
   font-size: 14px;
+  line-height: 1.7;
 }
 
 .editor {
@@ -306,8 +307,10 @@
   padding: 12px 14px;
   border: 1px solid var(--color-success);
   border-radius: var(--radius-control);
+  background: var(--color-success-bg);
   color: var(--color-success);
   font-size: 13px;
+  line-height: 1.7;
 }
 
 @media (min-width: 900px) {

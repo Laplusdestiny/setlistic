@@ -20,6 +20,8 @@
   --color-warn-bg: #fbf3d6;
   --color-warn-border: #c9a227;
   --color-warn-fg: #6b5200;
+  --color-input-bg: #ffffff;
+  --color-success-bg: #e3f1e8;
 
   --radius-chip: 999px;
   --radius-fab: 18px;
@@ -73,6 +75,7 @@ select,
 textarea {
   min-width: 0;
   max-width: 100%;
+  accent-color: var(--color-ink);
 }
 
 .visually-hidden {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageFallback } from "@/components/PageFallback";
 import { todayJst } from "@/lib/format";
 import { getSingStats, parseRange } from "@/lib/stats/sing-stats";
 import { requireUser } from "@/lib/supabase/user";
@@ -11,7 +12,7 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export default function StatsPage({ searchParams }: { searchParams: Search }) {
   return (
-    <Suspense fallback={<div style={{ minHeight: "60dvh" }} aria-busy="true" />}>
+    <Suspense fallback={<PageFallback />}>
       <StatsLoader searchParams={searchParams} />
     </Suspense>
   );

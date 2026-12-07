@@ -156,23 +156,23 @@ describe("SetList: 絞り込み", () => {
   it("よく使うタグをチップに出し、押すと URL に反映する", async () => {
     setup();
     const chips = screen.getByRole("navigation", { name: "タグで絞り込み" });
-    expect(within(chips).queryByRole("button", { name: "未使用" })).toBeNull();
-    await userEvent.click(within(chips).getByRole("button", { name: "十八番" }));
+    expect(within(chips).queryByRole("button", { name: "#未使用" })).toBeNull();
+    await userEvent.click(within(chips).getByRole("button", { name: "#十八番" }));
     expect(router.replace).toHaveBeenLastCalledWith(expect.stringContaining("t1"), {
       scroll: false,
     });
-    expect(within(chips).getByRole("button", { name: "十八番" })).toHaveAttribute(
+    expect(within(chips).getByRole("button", { name: "#十八番" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await userEvent.click(within(chips).getByRole("button", { name: "十八番" }));
+    await userEvent.click(within(chips).getByRole("button", { name: "#十八番" }));
     expect(router.replace).toHaveBeenLastCalledWith("/", { scroll: false });
   });
 
   it("条件に含まれるタグは使用 0 曲でもチップに出す", () => {
     setup({ conditions: { ...EMPTY_CONDITIONS, include: ["t3"] } });
     const chips = screen.getByRole("navigation", { name: "タグで絞り込み" });
-    expect(within(chips).getByRole("button", { name: "未使用" })).toHaveAttribute(
+    expect(within(chips).getByRole("button", { name: "#未使用" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

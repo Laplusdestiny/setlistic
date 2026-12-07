@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageFallback } from "@/components/PageFallback";
 import { conditionsFromParams } from "@/lib/search/conditions";
 import { listSavedSearches, listTagsWithCount } from "@/lib/songs/queries";
 import { requireUser } from "@/lib/supabase/user";
@@ -11,7 +12,7 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export default function SearchPage({ searchParams }: { searchParams: Search }) {
   return (
-    <Suspense fallback={<div style={{ minHeight: "60dvh" }} aria-busy="true" />}>
+    <Suspense fallback={<PageFallback />}>
       <SearchLoader searchParams={searchParams} />
     </Suspense>
   );

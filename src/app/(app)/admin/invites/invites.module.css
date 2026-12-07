@@ -82,8 +82,8 @@
   min-height: 48px;
   padding: 0 12px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--radius-control);
+  background: var(--color-input-bg);
   color: var(--color-ink);
   font: inherit;
   font-size: 16px;
@@ -143,7 +143,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  background: var(--color-bg);
+  background: var(--color-success-bg);
   border: 1px solid var(--color-success);
   border-radius: var(--radius-control);
   font-size: 13px;
@@ -158,8 +158,8 @@
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--radius-control);
+  background: var(--color-input-bg);
   color: var(--color-ink);
   font: inherit;
   font-size: 14px;
@@ -174,25 +174,31 @@
 }
 
 .check {
-  padding: 0 18px;
   background: var(--color-paper);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   font-size: 13px;
   line-height: 1.7;
+  overflow: hidden;
 }
 
 .check summary {
   display: flex;
   align-items: center;
   min-height: 48px;
+  padding: 0 18px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
+.check summary:hover {
+  background: var(--color-selected-row);
+}
+
 .check ul {
   margin: 0 0 14px;
-  padding-left: 20px;
+  padding: 0 18px 0 38px;
 }
 
 .list {
@@ -254,7 +260,7 @@
 }
 
 .badgeActive {
-  background: #e3f1e8;
+  background: var(--color-success-bg);
   color: var(--color-success);
 }
 

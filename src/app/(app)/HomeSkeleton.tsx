@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { HomeTabBar } from "./HomeTabBar";
 import home from "./home.module.css";
 import styles from "./skeleton.module.css";
@@ -20,19 +21,7 @@ export function HomeSkeleton() {
       <div className={home.page}>
         <header className={home.header}>
           <div className={home.brand}>
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <rect x="5" y="3" width="14" height="18" rx="1.5" />
-              <path d="M8 8h8M8 12h8M8 16h5" />
-            </svg>
+            <BrandLogo size={28} />
             <h1>Setlistic</h1>
           </div>
           <h1 className={home.pcTitle}>セトリ</h1>

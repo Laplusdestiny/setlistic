@@ -1,0 +1,13 @@
+.error {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-control);
+  color: var(--color-danger);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.loading {
+  min-height: 240px;
+}

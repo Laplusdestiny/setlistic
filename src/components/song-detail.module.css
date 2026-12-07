@@ -129,7 +129,7 @@
   padding: 14px;
   background: var(--color-paper);
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control);
 }
 
 .memo h2 {
@@ -254,7 +254,7 @@
   padding: 14px;
   background: var(--color-paper);
   border: 1px solid var(--color-primary);
-  border-radius: var(--radius-search);
+  border-radius: var(--radius-control);
 }
 
 .ease {
@@ -321,7 +321,7 @@
   font-size: 11px;
   padding: 1px 6px;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-badge);
   color: var(--color-ink-muted);
 }
 
@@ -400,6 +400,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background: var(--color-paper);
+  overflow: hidden;
 }
 
 .linkEdit summary {
@@ -410,6 +411,10 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.linkEdit summary:hover {
+  background: var(--color-selected-row);
 }
 
 .linkEditBody {

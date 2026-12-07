@@ -91,7 +91,7 @@
   padding: 0 10px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  background: #fff;
+  background: var(--color-input-bg);
   color: var(--color-ink);
   font: inherit;
   /* iPhone で入力時に拡大されないよう 16px 以上 */
@@ -117,12 +117,16 @@
   cursor: pointer;
 }
 
+.rangeForm button:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
 /* ───────── 並び ───────── */
 .layout {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 0 16px;
+  padding: 0 20px;
 }
 
 .summary {
@@ -147,8 +151,9 @@
 }
 
 .statValue {
+  font-family: var(--font-hand);
   font-size: 26px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
@@ -353,9 +358,13 @@
   min-height: 48px;
   padding: 0 16px;
   font-size: 14px;
-  font-weight: 500;
-  color: var(--color-primary);
+  font-weight: 700;
+  color: var(--color-ink);
   cursor: pointer;
+}
+
+.more summary:hover {
+  background: var(--color-selected-row);
 }
 
 .more[open] summary {
@@ -448,6 +457,9 @@
   }
   .periods {
     padding: 4px 32px 16px;
+  }
+  .rangeForm {
+    padding: 0 32px 14px;
   }
   .layout {
     display: grid;

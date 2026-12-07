@@ -151,7 +151,7 @@ export function TagsScreen({ groups, tags }: Props) {
         </Link>
         <button
           type="button"
-          className={styles.newButton}
+          className={styles.primary}
           aria-expanded={creating}
           onClick={() => setCreating((v) => !v)}
         >

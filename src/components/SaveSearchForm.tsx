@@ -61,7 +61,7 @@ export function SaveSearchForm({ conditions, suggestedName, onSaved }: Props) {
       {message && (
         <p
           role={message.kind === "error" ? "alert" : "status"}
-          className={`${form.hint} ${message.kind === "error" ? form.error : ""}`}
+          className={`${form.hint} ${message.kind === "error" ? form.error : form.ok}`}
         >
           {message.text}
         </p>

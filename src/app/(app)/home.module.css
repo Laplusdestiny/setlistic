@@ -283,7 +283,7 @@
 .tag {
   font-size: 11px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-badge);
   background: var(--color-tag-bg);
   color: var(--color-tag-fg);
 }
@@ -294,7 +294,7 @@
   font-size: 12px;
   color: var(--color-ink-muted);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-badge);
   padding: 2px 6px;
   white-space: nowrap;
 }
@@ -599,7 +599,7 @@
     padding: 22px;
     background: var(--color-paper);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-search);
+    border-radius: var(--radius-card);
   }
   .panelEmpty {
     margin: 0;
@@ -625,7 +625,7 @@
     padding: 18px;
     background: var(--color-paper);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-search);
+    border-radius: var(--radius-card);
     box-sizing: border-box;
   }
   .detailLink {
