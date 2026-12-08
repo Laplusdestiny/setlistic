@@ -151,9 +151,8 @@
 }
 
 .statValue {
-  font-family: var(--font-hand);
   font-size: 26px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
@@ -196,9 +195,8 @@
 
 .cardHead h2 {
   margin: 0;
-  font-family: var(--font-hand);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .cardHead span {
@@ -385,9 +383,8 @@
 
 .breakdown h3 {
   margin: 0;
-  font-family: var(--font-hand);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .note {

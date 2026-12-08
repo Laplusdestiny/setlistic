@@ -29,9 +29,8 @@
 
 .heading {
   margin: 0;
-  font-family: var(--font-hand);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -88,9 +87,8 @@
   border: 2px solid var(--color-danger);
   border-radius: var(--radius-badge);
   color: var(--color-danger);
-  font-family: var(--font-hand);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   transform: rotate(-8deg);
   animation: stamp 0.25s ease-out both;
 }

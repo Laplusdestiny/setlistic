@@ -69,6 +69,13 @@ a:hover {
   outline-offset: 2px;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 /* 入力欄の標準の幅（size=20 相当）が、横並びの行を押し広げないようにする（iOS Safari で顕著） */
 input,
 select,

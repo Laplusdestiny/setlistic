@@ -46,8 +46,8 @@
 
 | 役割 | フォント | 備考 |
 | --- | --- | --- |
-| 本文・UI全般 | Zen Kaku Gothic New（400 / 500 / 700） | フォールバック：`'Hiragino Sans', 'Yu Gothic', sans-serif` |
-| 「SET LIST」見出し | Klee One（600） | 手書き風。フォールバック：本文フォント |
+| 本文・UI全般（日本語の見出し・数値含む） | Zen Kaku Gothic New（400 / 500 / 700） | フォールバック：`'Hiragino Sans', 'Yu Gothic', sans-serif` |
+| 「SET LIST」等の英字モチーフ | Klee One（600） | 手書き風。英字ラベル（`SET LIST` / `SETLISTIC`）専用とし、日本語の見出し・数値には使わない |
 
 Next.js では `next/font/google` で読み込む。
 

@@ -112,8 +112,9 @@
 
 .stats dd {
   margin: 0;
-  font-family: var(--font-hand);
   font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .stats dd.date {
