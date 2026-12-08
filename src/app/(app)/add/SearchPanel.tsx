@@ -62,13 +62,18 @@ export function SearchPanel({ onPick }: { onPick: (draft: SongDraft) => void }) 
         autoComplete="off"
         enterKeyHint="search"
       />
-      <p className={styles.hint} aria-live="polite">
-        {state === "loading" && "検索中…"}
-        {state === "error" && "検索できませんでした。時間をおいてもう一度お試しください。"}
-        {state === "idle" &&
-          items?.length === 0 &&
-          "見つかりませんでした。別のキーワードか、手入力をお試しください。"}
-      </p>
+      {state === "error" ? (
+        <p role="alert" className={styles.error}>
+          検索できませんでした。時間をおいてもう一度お試しください。
+        </p>
+      ) : (
+        <p className={styles.hint} aria-live="polite">
+          {state === "loading" && "検索中…"}
+          {state === "idle" &&
+            items?.length === 0 &&
+            "見つかりませんでした。別のキーワードか、手入力をお試しください。"}
+        </p>
+      )}
       {items && items.length > 0 && (
         <ul className={styles.results}>
           {items.map((r) => (

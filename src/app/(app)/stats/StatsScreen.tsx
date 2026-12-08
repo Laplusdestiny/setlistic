@@ -129,7 +129,7 @@ export function StatsScreen({ range, today, stats }: Props) {
               <Breakdown
                 title="タグ別"
                 note="いま付いているタグで数えています"
-                rows={stats.tags.map((t) => ({ ...t, key: t.id }))}
+                rows={stats.tags.map((t) => ({ ...t, key: t.id, name: `#${t.name}` }))}
               />
               <Breakdown
                 title="アーティスト別"

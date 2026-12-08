@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageFallback } from "@/components/PageFallback";
 import { DEFAULT_SORT } from "@/lib/songs/sort";
 import { EMPTY_CONDITIONS } from "@/lib/search/conditions";
 import { listTagsWithCount, searchSongs } from "@/lib/songs/queries";
@@ -13,7 +14,7 @@ type Search = Promise<{ ids?: string }>;
 
 export default function BulkPage({ searchParams }: { searchParams: Search }) {
   return (
-    <Suspense fallback={<div style={{ minHeight: "60dvh" }} aria-busy="true" />}>
+    <Suspense fallback={<PageFallback />}>
       <BulkLoader searchParams={searchParams} />
     </Suspense>
   );

@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageFallback } from "@/components/PageFallback";
 import { extractSharedUrl } from "@/lib/songs/shared-url";
 import { getSongQuota, listCustomFields } from "@/lib/songs/queries";
 import { requireUser } from "@/lib/supabase/user";
 import { AddSong } from "./AddSong";
 import type { GroupOption, TagOption } from "./types";
-import styles from "./add.module.css";
 
 export const metadata: Metadata = { title: "曲を登録" };
 
 // Android の共有メニューからの `/add?url=<共有URL>` はURL欄に入った状態で開く（自動取得・保存はしない）
 export default function AddPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
-    <Suspense fallback={<div className={styles.loading} aria-busy="true" />}>
+    <Suspense fallback={<PageFallback />}>
       <AddLoader searchParams={searchParams} />
     </Suspense>
   );

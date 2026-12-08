@@ -81,13 +81,13 @@ export function TagPicker({
       </h2>
       <div className={styles.chips}>
         {byGroup.map(({ group, tags: ts }) => (
-          <div key={group.id} style={{ display: "contents" }}>
+          <div key={group.id} className={styles.groupContents}>
             <p className={styles.groupName}>{group.name}</p>
             {ts.map(chip)}
           </div>
         ))}
         {ungrouped.length > 0 && (
-          <div style={{ display: "contents" }}>
+          <div className={styles.groupContents}>
             <p className={styles.groupName}>マイタグ</p>
             {ungrouped.map(chip)}
           </div>

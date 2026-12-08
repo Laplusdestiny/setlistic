@@ -145,7 +145,7 @@ describe("StatsScreen", () => {
     const more = screen.getByText("タグ別・アーティスト別に詳しく見る").closest("details")!;
     expect(more.open).toBe(false);
     expect(within(more).getByRole("region", { name: "タグ別" })).toHaveTextContent(
-      "十八番3回（1曲）",
+      "#十八番3回（1曲）",
     );
     expect(within(more).getByRole("region", { name: "アーティスト別" })).toHaveTextContent(
       "YOASOBI3回（2曲）",

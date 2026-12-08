@@ -1,0 +1,94 @@
+.dialog {
+  width: min(92vw, 420px);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.dialog:focus-visible {
+  outline: none;
+}
+
+.dialog::backdrop {
+  background: rgb(30 28 24 / 0.45);
+}
+
+.body {
+  padding: 20px;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.description {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.buttons > * {
+  flex: 1;
+}
+
+.cancel,
+.confirm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.cancel {
+  border: 1px solid var(--color-border);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.cancel:hover:not(:disabled) {
+  background: var(--color-selected-row);
+}
+
+.confirm {
+  border: 0;
+  color: var(--color-on-primary);
+  font-weight: 700;
+}
+
+.danger {
+  background: var(--color-danger);
+}
+
+.danger:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.primary {
+  background: var(--color-primary);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.cancel:disabled,
+.confirm:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

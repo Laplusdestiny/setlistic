@@ -215,11 +215,11 @@ export function BulkAdd({ groups, tags, defaultTagIds, remaining }: Props) {
                         </>
                       ) : (
                         <>
-                          <span className={styles.songArtist} style={{ overflowWrap: "anywhere" }}>
+                          <span className={`${styles.songArtist} ${styles.bulkInput}`}>
                             {r.input}
                           </span>
                           <br />
-                          <span style={{ color: "var(--color-danger)", fontSize: 13 }}>
+                          <span className={styles.bulkError}>
                             {r.repeated
                               ? "同じ曲が上にあるためスキップ"
                               : lookupErrorMessage(r.result.reason, r.result.service)}

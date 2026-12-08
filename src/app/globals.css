@@ -15,6 +15,13 @@
   --color-success: #1f6b3a;
   --color-danger: #a3341c;
   --color-on-primary: #ffffff;
+  --color-surface-muted: #e9e3d6;
+  --color-skeleton: #e2dbcb;
+  --color-warn-bg: #fbf3d6;
+  --color-warn-border: #c9a227;
+  --color-warn-fg: #6b5200;
+  --color-input-bg: #ffffff;
+  --color-success-bg: #e3f1e8;
 
   --radius-chip: 999px;
   --radius-fab: 18px;
@@ -62,12 +69,20 @@ a:hover {
   outline-offset: 2px;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 /* 入力欄の標準の幅（size=20 相当）が、横並びの行を押し広げないようにする（iOS Safari で顕著） */
 input,
 select,
 textarea {
   min-width: 0;
   max-width: 100%;
+  accent-color: var(--color-ink);
 }
 
 .visually-hidden {

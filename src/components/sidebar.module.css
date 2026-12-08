@@ -95,7 +95,7 @@
     height: 14px;
     margin: 15px 12px;
     border-radius: 6px;
-    background: #e2dbcb;
+    background: var(--color-skeleton);
   }
 
   .boneLogo {

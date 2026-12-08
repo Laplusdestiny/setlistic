@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageFallback } from "@/components/PageFallback";
 import {
   getSongQuota,
   getUserSettings,
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "設定" };
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: "60dvh" }} aria-busy="true" />}>
+    <Suspense fallback={<PageFallback />}>
       <SettingsLoader />
     </Suspense>
   );

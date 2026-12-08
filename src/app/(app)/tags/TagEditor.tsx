@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { conditionsToHref, EMPTY_CONDITIONS } from "@/lib/search/conditions";
 import type { GroupOption } from "@/lib/tags/types";
 import { GROUP_NAME_MAX } from "@/lib/tags/manage";
@@ -26,6 +27,7 @@ type Props = {
 };
 
 type Res = { status: string; message?: string };
+type ConfirmState = { kind: "merge"; target: ManagedTag } | { kind: "delete" } | null;
 
 // グループの選択肢に混ぜる「新しいグループを作る」の値（UUID と重ならない）
 const NEW_GROUP = "__new__";
@@ -38,18 +40,23 @@ export function TagEditor({ tag, tags, groups, onClose }: Props) {
   const [alias, setAlias] = useState("");
   const [mergeTo, setMergeTo] = useState("");
   const [newGroup, setNewGroup] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [pending, start] = useTransition();
 
-  function run(fn: () => Promise<Res>, okText: string, after?: () => void) {
+  function run(fn: () => Promise<Res>, okText: string, after?: () => void, onDone?: () => void) {
     setMessage(null);
     start(async () => {
-      const res = await fn();
-      if (res.status === "ok") {
-        setMessage({ kind: "ok", text: okText });
-        after?.();
-        router.refresh();
-      } else setMessage({ kind: "error", text: res.message ?? "うまくいきませんでした" });
+      try {
+        const res = await fn();
+        if (res.status === "ok") {
+          setMessage({ kind: "ok", text: okText });
+          after?.();
+          router.refresh();
+        } else setMessage({ kind: "error", text: res.message ?? "うまくいきませんでした" });
+      } finally {
+        onDone?.();
+      }
     });
   }
 
@@ -82,7 +89,7 @@ export function TagEditor({ tag, tags, groups, onClose }: Props) {
           />
           <button
             type="submit"
-            className={styles.dark}
+            className={styles.primary}
             disabled={pending || !name.trim() || name === tag.name}
           >
             保存
@@ -142,7 +149,7 @@ export function TagEditor({ tag, tags, groups, onClose }: Props) {
               作成
             </button>
             <button type="button" className={styles.text} onClick={() => setNewGroup(null)}>
-              やめる
+              キャンセル
             </button>
           </form>
         )}
@@ -231,17 +238,7 @@ export function TagEditor({ tag, tags, groups, onClose }: Props) {
               disabled={pending || !mergeTo}
               onClick={() => {
                 const target = others.find((t) => t.id === mergeTo);
-                if (
-                  target &&
-                  window.confirm(
-                    `「#${tag.name}」を「#${target.name}」に統合しますか？\nこの操作は元に戻せません。`,
-                  )
-                )
-                  run(
-                    () => mergeTagsAction({ sourceId: tag.id, targetId: mergeTo }),
-                    "統合しました",
-                    onClose,
-                  );
+                if (target) setConfirm({ kind: "merge", target });
               }}
             >
               統合
@@ -263,17 +260,48 @@ export function TagEditor({ tag, tags, groups, onClose }: Props) {
         type="button"
         className={styles.danger}
         disabled={pending}
-        onClick={() => {
-          if (
-            window.confirm(
-              `タグ「#${tag.name}」を削除しますか？\n${tag.count}曲からこのタグが外れます（曲は消えません）。`,
-            )
-          )
-            run(() => deleteTagAction(tag.id), "削除しました", onClose);
-        }}
+        onClick={() => setConfirm({ kind: "delete" })}
       >
         このタグを削除
       </button>
+
+      {confirm && (
+        <ConfirmDialog
+          open
+          title={
+            confirm.kind === "merge"
+              ? `「#${tag.name}」を「#${confirm.target.name}」に統合しますか？`
+              : `タグ「#${tag.name}」を削除しますか？`
+          }
+          description={
+            confirm.kind === "merge"
+              ? "この操作は元に戻せません。"
+              : `${tag.count}曲からこのタグが外れます（曲は消えません）。`
+          }
+          confirmLabel={confirm.kind === "merge" ? "統合する" : "削除する"}
+          tone="danger"
+          pending={pending}
+          pendingLabel={confirm.kind === "merge" ? "統合中…" : "削除中…"}
+          onConfirm={() => {
+            if (confirm.kind === "merge") {
+              run(
+                () => mergeTagsAction({ sourceId: tag.id, targetId: confirm.target.id }),
+                "統合しました",
+                onClose,
+                () => setConfirm(null),
+              );
+            } else {
+              run(
+                () => deleteTagAction(tag.id),
+                "削除しました",
+                onClose,
+                () => setConfirm(null),
+              );
+            }
+          }}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
     </div>
   );
 }
