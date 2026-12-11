@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageFallback } from "@/components/PageFallback";
 import { requireUser } from "@/lib/supabase/user";
 import { TagsScreen, type ManagedTag } from "./TagsScreen";
 
@@ -7,7 +8,7 @@ export const metadata: Metadata = { title: "タグ" };
 
 export default function TagsPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: "60dvh" }} aria-busy="true" />}>
+    <Suspense fallback={<PageFallback />}>
       <TagsLoader />
     </Suspense>
   );

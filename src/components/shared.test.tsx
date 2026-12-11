@@ -31,6 +31,7 @@ vi.mock("./SongDetail", () => ({
 
 import { saveSearchAction } from "@/app/(app)/search/actions";
 import { loadArtworkUrlAction, loadSingStateAction } from "@/app/(app)/songs/actions";
+import { PageFallback } from "./PageFallback";
 import { SavedSearchList } from "./SavedSearchList";
 import { SaveSearchForm } from "./SaveSearchForm";
 import { Sidebar, SidebarSkeleton } from "./Sidebar";
@@ -270,5 +271,14 @@ describe("SongPanel", () => {
     await waitFor(() => expect(screen.getByText("詳細:群青:9")).toBeInTheDocument());
     await act(async () => first({ logs: [], sungCount: 1, lastSungAt: null }));
     expect(screen.getByText("詳細:群青:9")).toBeInTheDocument();
+  });
+});
+
+describe("PageFallback", () => {
+  it("読み込み中の status と aria-busy を出す", () => {
+    render(<PageFallback />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-busy", "true");
+    expect(status).toHaveTextContent("読み込み中");
   });
 });

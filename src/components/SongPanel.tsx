@@ -6,6 +6,7 @@ import type { CustomField } from "@/lib/custom-fields";
 import type { SingState, SongRow } from "@/lib/songs/queries";
 import type { GroupOption, TagOption } from "@/lib/tags/types";
 import { SongDetail } from "./SongDetail";
+import styles from "./song-panel.module.css";
 
 type Props = {
   song: SongRow;
@@ -44,8 +45,13 @@ function Loaded({ song, groups, allTags, fields, today, onDeleted }: Props) {
     };
   }, [song.id]);
 
-  if (failed) return <p role="alert">曲の記録を読み込めませんでした。</p>;
-  if (!sing) return <div aria-busy="true" style={{ minHeight: 240 }} />;
+  if (failed)
+    return (
+      <p role="alert" className={styles.error}>
+        曲の記録を読み込めませんでした。
+      </p>
+    );
+  if (!sing) return <div aria-busy="true" className={styles.loading} />;
 
   return (
     <SongDetail

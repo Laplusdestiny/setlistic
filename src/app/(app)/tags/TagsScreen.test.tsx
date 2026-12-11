@@ -64,12 +64,9 @@ const tags = [
   t("t4", "十八番", null),
 ];
 
-let confirm: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.clearAllMocks();
-  confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
 });
-afterEach(() => confirm.mockRestore());
 
 function setup(over: Partial<Parameters<typeof TagsScreen>[0]> = {}) {
   render(<TagsScreen groups={groups} tags={tags} {...over} />);
@@ -174,12 +171,12 @@ describe("TagsScreen: 管理", () => {
     expect(screen.queryByRole("button", { name: "＋ タグを追加" })).toBeNull();
   });
 
-  it("グループの名前を変える・やめる", async () => {
+  it("グループの名前を変える・キャンセル", async () => {
     vi.mocked(renameGroupAction).mockResolvedValue(ok);
     setup();
     await manage();
     await userEvent.click(within(section("気分")).getByRole("button", { name: "名前を変更" }));
-    await userEvent.click(screen.getByRole("button", { name: "やめる" }));
+    await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
     expect(screen.queryByLabelText("グループ名")).toBeNull();
 
     await userEvent.click(within(section("気分")).getByRole("button", { name: "名前を変更" }));
@@ -193,15 +190,30 @@ describe("TagsScreen: 管理", () => {
 
   it("確認してからグループを削除する", async () => {
     vi.mocked(deleteGroupAction).mockResolvedValue(ok);
-    confirm.mockReturnValueOnce(false);
     setup();
     await manage();
     const del = within(section("ジャンル")).getByRole("button", { name: "削除" });
     await userEvent.click(del);
+    const dialog = screen.getByRole("dialog", { name: "グループ「ジャンル」を削除しますか？" });
+    expect(dialog).toHaveTextContent("「マイタグ」に移ります");
+    await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
     expect(deleteGroupAction).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("dialog", { name: "グループ「ジャンル」を削除しますか？" }),
+    ).toBeNull();
+
     await userEvent.click(del);
+    await userEvent.click(
+      within(
+        screen.getByRole("dialog", { name: "グループ「ジャンル」を削除しますか？" }),
+      ).getByRole("button", { name: "削除する" }),
+    );
     expect(deleteGroupAction).toHaveBeenCalledWith("g2");
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining("「マイタグ」に移ります"));
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "グループ「ジャンル」を削除しますか？" }),
+      ).toBeNull(),
+    );
   });
 
   it("グループ内・マイタグにその場でタグを追加する（Esc で閉じる）", async () => {
@@ -225,7 +237,7 @@ describe("TagsScreen: 管理", () => {
 
     await userEvent.click(within(section("気分")).getByRole("button", { name: "＋ タグを追加" }));
     await userEvent.type(screen.getByLabelText("気分に追加するタグ名"), "x");
-    await userEvent.click(within(section("気分")).getByRole("button", { name: "やめる" }));
+    await userEvent.click(within(section("気分")).getByRole("button", { name: "キャンセル" }));
     expect(screen.queryByLabelText("気分に追加するタグ名")).toBeNull();
   });
 

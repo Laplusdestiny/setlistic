@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   FIELD_MAX_COUNT,
   FIELD_TYPE_LABELS,
@@ -32,17 +33,22 @@ export function FieldsSection({ fields }: { fields: CustomField[] }) {
   const [editing, setEditing] = useState<{ id: string; name: string; options: string } | null>(
     null,
   );
+  const [deletingField, setDeletingField] = useState<CustomField | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  function run(fn: () => Promise<Res>, after?: () => void) {
+  function run(fn: () => Promise<Res>, after?: () => void, onDone?: () => void) {
     setMessage(null);
     start(async () => {
-      const res = await fn();
-      if (res.status === "ok") {
-        after?.();
-        router.refresh();
-      } else setMessage(res.message ?? "うまくいきませんでした");
+      try {
+        const res = await fn();
+        if (res.status === "ok") {
+          after?.();
+          router.refresh();
+        } else setMessage(res.message ?? "うまくいきませんでした");
+      } finally {
+        onDone?.();
+      }
     });
   }
 
@@ -138,7 +144,7 @@ export function FieldsSection({ fields }: { fields: CustomField[] }) {
               追加
             </button>
             <button type="button" className={styles.secondary} onClick={() => setAdding(false)}>
-              やめる
+              キャンセル
             </button>
           </div>
         </form>
@@ -214,7 +220,7 @@ export function FieldsSection({ fields }: { fields: CustomField[] }) {
                       className={styles.secondary}
                       onClick={() => setEditing(null)}
                     >
-                      やめる
+                      キャンセル
                     </button>
                   </div>
                 </form>
@@ -284,14 +290,7 @@ export function FieldsSection({ fields }: { fields: CustomField[] }) {
                       type="button"
                       className={styles.linkDanger}
                       disabled={pending}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `項目「${f.name}」を削除しますか？\nすべての曲のこの項目の値も消えます。`,
-                          )
-                        )
-                          run(() => deleteFieldAction(f.id));
-                      }}
+                      onClick={() => setDeletingField(f)}
                     >
                       削除
                     </button>
@@ -301,6 +300,24 @@ export function FieldsSection({ fields }: { fields: CustomField[] }) {
             </li>
           ))}
         </ul>
+      )}
+      {deletingField && (
+        <ConfirmDialog
+          open
+          title={`項目「${deletingField.name}」を削除しますか？`}
+          description="すべての曲のこの項目の値も消えます。"
+          confirmLabel="削除する"
+          pending={pending}
+          pendingLabel="削除中…"
+          onConfirm={() =>
+            run(
+              () => deleteFieldAction(deletingField.id),
+              undefined,
+              () => setDeletingField(null),
+            )
+          }
+          onCancel={() => setDeletingField(null)}
+        />
       )}
     </section>
   );

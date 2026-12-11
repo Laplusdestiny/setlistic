@@ -311,14 +311,14 @@ describe("SongDetail: 歌唱記録", () => {
     });
   });
 
-  it("同じ歌いやすさをもう一度押すと外れる。やめるで閉じる", async () => {
+  it("同じ歌いやすさをもう一度押すと外れる。キャンセルで閉じる", async () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "今日歌った！を記録" }));
     const three = screen.getByRole("button", { name: "3（ふつう）" });
     await userEvent.click(three);
     await userEvent.click(three);
     expect(three).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(screen.getByRole("button", { name: "やめる" }));
+    await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
     expect(screen.queryByLabelText("歌った日")).toBeNull();
   });
 
@@ -462,7 +462,7 @@ describe("SongDetail: 削除", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "削除する" }));
     expect(deleteSongAction).toHaveBeenCalledWith("s1");
     await vi.waitFor(() => expect(onDeleted).toHaveBeenCalled());
-    expect(dialog).not.toHaveAttribute("open");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("キャンセルで閉じ、失敗したらメッセージを出す", async () => {
@@ -474,11 +474,14 @@ describe("SongDetail: 削除", () => {
     await userEvent.click(screen.getByRole("button", { name: "この曲を削除" }));
     const dialog = screen.getByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
-    expect(dialog).not.toHaveAttribute("open");
+    expect(screen.queryByRole("dialog")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "この曲を削除" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "削除する" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "削除する" }),
+    );
     expect(await screen.findByRole("alert")).toHaveTextContent("削除できませんでした");
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(onDeleted).not.toHaveBeenCalled();
   });
 });

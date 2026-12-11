@@ -4,15 +4,14 @@ import { describe, expect, it } from "vitest";
 import { HomeSkeleton } from "./HomeSkeleton";
 
 describe("HomeSkeleton", () => {
-  it("読み込み中であることを読み上げ、飾りのバー・番号・アイコンは読み上げない", () => {
+  it("読み込み中であることを読み上げ、飾りのバー・アイコンは読み上げない", () => {
     const { container } = render(<HomeSkeleton />);
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("曲リストを読み込み中");
-    // 骨組みの番号は aria-hidden の中
-    expect(
-      screen.getByText("01", { selector: "span" }).closest('[aria-hidden="true"]'),
-    ).not.toBeNull();
+    const list = container.querySelector("ol");
+    expect(list?.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(container.querySelectorAll("ol li")).toHaveLength(7);
+    expect(screen.queryByText("01")).toBeNull();
     const icon = container.querySelector('img[src="/icon.svg"]');
     expect(icon).toHaveAttribute("alt", "");
     expect(icon?.closest('[aria-hidden="true"]')).not.toBeNull();

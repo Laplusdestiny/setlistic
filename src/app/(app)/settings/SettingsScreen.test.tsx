@@ -164,7 +164,7 @@ describe("FieldsSection", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("追加の失敗はメッセージ、やめるで閉じる", async () => {
+  it("追加の失敗はメッセージ、キャンセルで閉じる", async () => {
     vi.mocked(createFieldAction).mockResolvedValue({
       status: "error",
       message: "同じ名前の項目があります",
@@ -175,7 +175,7 @@ describe("FieldsSection", () => {
     await userEvent.type(screen.getByLabelText("項目名"), "x");
     await userEvent.click(screen.getByRole("button", { name: "追加" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("同じ名前の項目があります");
-    await userEvent.click(screen.getByRole("button", { name: "やめる" }));
+    await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
     expect(screen.queryByLabelText("項目名")).toBeNull();
   });
 
@@ -240,7 +240,7 @@ describe("FieldsSection", () => {
     await vi.waitFor(() => expect(screen.queryByLabelText(/項目名（/)).toBeNull());
   });
 
-  it("選択肢のない項目の編集では options を送らず、やめるで戻る", async () => {
+  it("選択肢のない項目の編集では options を送らず、キャンセルで戻る", async () => {
     vi.mocked(updateFieldAction).mockResolvedValue(ok);
     render(<FieldsSection fields={fields} />);
     await userEvent.click(screen.getAllByRole("button", { name: "編集" })[1]);
@@ -248,23 +248,26 @@ describe("FieldsSection", () => {
     await userEvent.click(screen.getByRole("button", { name: "保存" }));
     expect(vi.mocked(updateFieldAction).mock.lastCall![0]).toMatchObject({ options: undefined });
     await userEvent.click(screen.getAllByRole("button", { name: "編集" })[1]);
-    await userEvent.click(screen.getByRole("button", { name: "やめる" }));
+    await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
     expect(screen.queryByLabelText(/項目名（/)).toBeNull();
   });
 
   it("削除は確認してから", async () => {
     vi.mocked(deleteFieldAction).mockResolvedValue(ok);
-    const confirm = vi
-      .spyOn(window, "confirm")
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
     render(<FieldsSection fields={fields} />);
     await userEvent.click(screen.getAllByRole("button", { name: "削除" })[0]);
+    const dialog = screen.getByRole("dialog", { name: "項目「項目a」を削除しますか？" });
+    expect(dialog).toHaveTextContent("すべての曲のこの項目の値も消えます。");
+    await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
     expect(deleteFieldAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
     await userEvent.click(screen.getAllByRole("button", { name: "削除" })[0]);
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "削除する" }),
+    );
     expect(deleteFieldAction).toHaveBeenCalledWith("a");
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("項目「項目a」を削除しますか？"));
-    confirm.mockRestore();
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });
 

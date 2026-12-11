@@ -112,8 +112,9 @@
 
 .stats dd {
   margin: 0;
-  font-family: var(--font-hand);
   font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .stats dd.date {
@@ -129,7 +130,7 @@
   padding: 14px;
   background: var(--color-paper);
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: var(--radius-control);
 }
 
 .memo h2 {
@@ -153,14 +154,13 @@
 }
 
 .primary,
-.secondary,
-.dangerSolid {
+.secondary {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 50px;
+  min-height: 48px;
   padding: 0 20px;
-  border-radius: 14px;
+  border-radius: var(--radius-control);
   font: inherit;
   font-size: 15px;
   text-decoration: none;
@@ -174,7 +174,7 @@
   font-weight: 700;
 }
 
-.primary:hover {
+.primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
 }
 
@@ -182,17 +182,15 @@
   border: 1px solid var(--color-border);
   background: var(--color-paper);
   color: var(--color-ink);
-  font-size: 14px;
 }
 
-.secondary:hover {
+.secondary:hover:not(:disabled) {
   color: var(--color-ink);
   background: var(--color-selected-row);
 }
 
 .primary:disabled,
-.secondary:disabled,
-.dangerSolid:disabled {
+.secondary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -207,11 +205,9 @@
   cursor: pointer;
 }
 
-.dangerSolid {
-  border: 0;
-  background: var(--color-danger);
-  color: var(--color-on-primary);
-  font-weight: 700;
+.danger:hover:not(:disabled),
+.link:hover:not(:disabled) {
+  text-decoration: underline;
 }
 
 .link {
@@ -259,7 +255,7 @@
   padding: 14px;
   background: var(--color-paper);
   border: 1px solid var(--color-primary);
-  border-radius: var(--radius-search);
+  border-radius: var(--radius-control);
 }
 
 .ease {
@@ -326,17 +322,21 @@
   font-size: 11px;
   padding: 1px 6px;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-badge);
   color: var(--color-ink-muted);
 }
 
 .dialog {
-  width: min(92vw, 400px);
+  width: min(92vw, 420px);
   padding: 20px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-paper);
   color: var(--color-ink);
+}
+
+.dialog:focus-visible {
+  outline: none;
 }
 
 .dialog::backdrop {
@@ -401,6 +401,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background: var(--color-paper);
+  overflow: hidden;
 }
 
 .linkEdit summary {
@@ -411,6 +412,10 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.linkEdit summary:hover {
+  background: var(--color-selected-row);
 }
 
 .linkEditBody {

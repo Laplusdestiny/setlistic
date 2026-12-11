@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageFallback } from "@/components/PageFallback";
 import { todayJst } from "@/lib/format";
 import {
   getArtworkUrl,
@@ -27,7 +28,7 @@ export default function SongPage({
   searchParams: Search;
 }) {
   return (
-    <Suspense fallback={<div style={{ minHeight: "60dvh" }} aria-busy="true" />}>
+    <Suspense fallback={<PageFallback />}>
       <SongLoader params={params} searchParams={searchParams} />
     </Suspense>
   );

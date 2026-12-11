@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageFallback } from "@/components/PageFallback";
 import type { InviteRow } from "@/lib/invites";
 import { isAppAdmin } from "@/lib/songs/queries";
 import { requireUser } from "@/lib/supabase/user";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "招待の管理" };
 
 export default function InvitesPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: "60dvh" }} aria-busy="true" />}>
+    <Suspense fallback={<PageFallback />}>
       <InvitesLoader />
     </Suspense>
   );

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 // タブバーの左端。いちばん上にいるときは「セトリ」、下へスクロールしているあいだは「上へ」（Issue #62）
 
@@ -58,19 +59,7 @@ export function SetlistTab() {
 
   return (
     <Link ref={link} href="/" aria-current="page">
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <rect x="5" y="3" width="14" height="18" rx="1.5" />
-        <path d="M8 8h8M8 12h8M8 16h5" />
-      </svg>
+      <BrandLogo size={22} strokeWidth={1.8} />
       セトリ
     </Link>
   );

@@ -10,7 +10,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 20px 20px 8px;
+  padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 8px
+    calc(20px + env(safe-area-inset-left));
 }
 
 .header h1 {
@@ -66,11 +67,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 52px;
-  border-radius: 14px;
+  min-height: 48px;
+  border-radius: var(--radius-control);
   background: var(--color-primary);
   color: var(--color-on-primary);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -78,4 +79,19 @@
 .cta:hover {
   background: var(--color-primary-hover);
   color: var(--color-on-primary);
+}
+
+@media (min-width: 900px) {
+  .back {
+    display: none;
+  }
+  .header {
+    padding: 28px 32px 8px;
+  }
+  .header h1 {
+    font-size: 22px;
+  }
+  .body {
+    padding: 8px 32px 24px;
+  }
 }

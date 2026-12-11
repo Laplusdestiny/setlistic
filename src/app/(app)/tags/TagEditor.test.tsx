@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -32,12 +32,9 @@ const tag: ManagedTag = { id: "t1", name: "十八番", groupId: "g1", count: 5, 
 const other: ManagedTag = { id: "t2", name: "得意", groupId: null, count: 1, aliases: [] };
 const groups = [{ id: "g1", name: "気分" }];
 
-let confirm: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.clearAllMocks();
-  confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
 });
-afterEach(() => confirm.mockRestore());
 
 function setup(t = tag, tags = [tag, other]) {
   const onClose = vi.fn();
@@ -103,13 +100,13 @@ describe("TagEditor", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("グループを移しました");
   });
 
-  it("新しいグループを作って移す。やめると元に戻る", async () => {
+  it("新しいグループを作って移す。キャンセルで元に戻る", async () => {
     vi.mocked(createGroupAction).mockResolvedValue(ok);
     setup();
     const select = screen.getByLabelText("グループ");
     await userEvent.selectOptions(select, "＋ 新しいグループを作る");
     expect(moveTagAction).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "やめる" }));
+    await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
     expect(screen.queryByLabelText("新しいグループ名")).toBeNull();
     expect(select).toHaveValue("g1");
 
@@ -146,16 +143,20 @@ describe("TagEditor", () => {
 
   it("確認してから別のタグに統合し、閉じる", async () => {
     vi.mocked(mergeTagsAction).mockResolvedValue(ok);
-    confirm.mockReturnValueOnce(false);
     const { onClose } = setup();
     const merge = screen.getByRole("button", { name: "統合" });
     expect(merge).toBeDisabled();
     await userEvent.selectOptions(screen.getByLabelText("別のタグに統合"), "#得意");
     await userEvent.click(merge);
+    const dialog = screen.getByRole("dialog", { name: "「#十八番」を「#得意」に統合しますか？" });
+    expect(dialog).toHaveAttribute("open");
+    await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
     expect(mergeTagsAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
     await userEvent.click(merge);
-    expect(confirm).toHaveBeenLastCalledWith(
-      expect.stringContaining("「#十八番」を「#得意」に統合"),
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "統合する" }),
     );
     expect(mergeTagsAction).toHaveBeenCalledWith({ sourceId: "t1", targetId: "t2" });
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -163,12 +164,18 @@ describe("TagEditor", () => {
 
   it("確認してから削除し、閉じる", async () => {
     vi.mocked(deleteTagAction).mockResolvedValue(ok);
-    confirm.mockReturnValueOnce(false);
     const { onClose } = setup();
     await userEvent.click(screen.getByRole("button", { name: "このタグを削除" }));
+    const dialog = screen.getByRole("dialog", { name: "タグ「#十八番」を削除しますか？" });
+    expect(dialog).toHaveTextContent("5曲からこのタグが外れます");
+    await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
     expect(deleteTagAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
     await userEvent.click(screen.getByRole("button", { name: "このタグを削除" }));
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining("5曲からこのタグが外れます"));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "削除する" }),
+    );
     expect(deleteTagAction).toHaveBeenCalledWith("t1");
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
   });

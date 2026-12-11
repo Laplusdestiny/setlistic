@@ -5,7 +5,8 @@
   display: flex;
   flex-direction: column;
   gap: 32px;
-  padding: 96px 28px 40px;
+  padding: calc(96px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right))
+    calc(40px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left));
 }
 
 .hero {
@@ -74,8 +75,8 @@
 
 .google {
   min-height: 52px;
-  border: 1px solid #cfc7b6;
-  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
   background: var(--color-paper);
   color: var(--color-ink);
   font: inherit;
@@ -101,6 +102,7 @@
   padding: 12px 14px;
   border: 1px solid var(--color-success);
   border-radius: var(--radius-control);
+  background: var(--color-success-bg);
   color: var(--color-success);
   font-size: 13px;
   line-height: 1.6;

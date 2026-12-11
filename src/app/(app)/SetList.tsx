@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { formatFieldValue, visibleFields, type CustomField } from "@/lib/custom-fields";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ConditionsForm } from "@/components/ConditionsForm";
 import { SaveSearchForm } from "@/components/SaveSearchForm";
 import { SavedSearchList } from "@/components/SavedSearchList";
@@ -213,19 +214,7 @@ export function SetList({
     <div className={`${styles.page} ${styles.enter}`}>
       <header className={styles.header}>
         <div className={styles.brand}>
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <rect x="5" y="3" width="14" height="18" rx="1.5" />
-            <path d="M8 8h8M8 12h8M8 16h5" />
-          </svg>
+          <BrandLogo size={28} />
           <h1>Setlistic</h1>
         </div>
         <h1 className={styles.pcTitle}>
@@ -356,7 +345,7 @@ export function SetList({
               aria-pressed={draft.include.includes(t.id)}
               onClick={() => toggleChip(t.id)}
             >
-              {t.name}
+              #{t.name}
             </button>
           ))}
           {saved.map((s) => (
@@ -404,7 +393,7 @@ export function SetList({
           {total === 0 ? (
             <div className={styles.empty}>
               <p>まだ曲がありません。</p>
-              <p>Apple Music の曲のURLを貼り付けて、最初の1曲を登録しましょう。</p>
+              <p>音楽アプリの曲のURLを貼り付けて、最初の1曲を登録しましょう。</p>
               <Link href="/add" className={styles.cta}>
                 ＋ 曲を登録
               </Link>
