@@ -13,6 +13,7 @@ export const HELP_SECTIONS = {
   random: "random",
   homeScreen: "home-screen",
   pc: "pc",
+  ai: "ai",
   data: "data",
   account: "account",
   contact: "contact",

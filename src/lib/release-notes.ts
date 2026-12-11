@@ -26,6 +26,16 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.17.0",
+    date: "2026-12-11",
+    changes: [
+      {
+        kind: "feature",
+        text: "Claude などの AI アプリから、Setlistic の曲を探したり登録したりできるようにしました（詳しくはヘルプの「AIから使う」を見てください）",
+      },
+    ],
+  },
+  {
     version: "0.16.1",
     date: "2026-12-07",
     changes: [

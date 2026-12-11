@@ -58,6 +58,13 @@
   - 「タグを付ける」は曲の画面を編集状態で開く（`/songs/[id]?edit=1`）
   - ヘルプは GitHub Pages ではなくアプリ内の `/help`（ログイン不要）。節の id は `src/lib/help.ts`。対応サービスの一覧は `src/lib/songs/services.ts`（Apple Music・Spotify・YouTube Music）から作る。問い合わせ先は利用規約と同じく「招待時にお伝えした連絡先」
 
+- **AI からの操作（リモート MCP サーバー、Issue #61、2026-12-06）**：
+  - 置き場所：既存の Next.js アプリ内の Route Handler（`src/app/api/mcp/route.ts` → `/api/mcp`）。`mcp-handler` v2 ＋ `@modelcontextprotocol/server` v2 で Streamable HTTP を提供
+  - 認証：Supabase Auth の OAuth 2.1 サーバー＋動的クライアント登録。保護リソースメタデータは `/.well-known/oauth-protected-resource`、同意画面は Setlistic 側の `/oauth/consent`。Bearer トークンで作った Supabase クライアントで RLS を効かせ、サービスロールキーは使わない
+  - 接続元：MCP 対応アプリなら何でも接続可。同意画面でアプリ名と戻り先ホスト名を表示して本人が判断する
+  - 提供ツール（8 個）：`search_songs`・`get_song`・`list_tags`・`list_saved_searches`・`random_songs`（今日歌った曲を除く）・`add_song_from_url`（要確認の外部曲は自動登録せず候補を返す）・`update_song_tags`・`record_sing`。削除・アカウント操作は出さず、結果に `artwork_url` を含めない
+  - 後回しにした機能：#70（キー・メモの編集ツール）、#71（接続しているアプリの一覧と解除）
+
 ## モックアップにない画面（実装時にデザインを起こす）
 
 - 曲0件のときのホーム
