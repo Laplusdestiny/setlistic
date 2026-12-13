@@ -276,10 +276,20 @@ describe("StatsPage", () => {
 });
 
 describe("SettingsPage", () => {
-  it("ログイン中のメールアドレスと設定を渡す", async () => {
+  it("ログイン中のメールアドレスと設定・接続アプリを渡す", async () => {
     setup({ tables: { tag_groups: groups }, rpc: { is_app_admin: { data: true } } });
     sb.client.auth.getClaims.mockResolvedValueOnce({
       data: { claims: { sub: "user-1", email: "me@example.com" } } as never,
+    });
+    sb.client.auth.oauth.listGrants.mockResolvedValueOnce({
+      data: [
+        {
+          client: { id: "c1", name: "Claude", uri: "https://claude.ai", logo_uri: "" },
+          scopes: ["openid"],
+          granted_at: "2026-12-06T12:00:00Z",
+        },
+      ],
+      error: null,
     });
     const props = await load(SettingsPage());
     expect(props).toMatchObject({
@@ -287,12 +297,24 @@ describe("SettingsPage", () => {
       isAdmin: true,
       quota: null,
       groups: [{ id: "g1", name: "ジャンル" }],
+      connectedApps: [
+        {
+          clientId: "c1",
+          name: "Claude",
+          host: "claude.ai",
+          grantedAt: "2026-12-06T12:00:00Z",
+        },
+      ],
     });
   });
 
-  it("メールアドレスがなければ空文字", async () => {
+  it("メールアドレスがなければ空文字、接続アプリの取得失敗は null", async () => {
+    sb.client.auth.oauth.listGrants.mockResolvedValueOnce({
+      data: null,
+      error: { message: "disabled" },
+    });
     const props = await load(SettingsPage());
-    expect(props).toMatchObject({ email: "", isAdmin: false, groups: [] });
+    expect(props).toMatchObject({ email: "", isAdmin: false, groups: [], connectedApps: null });
   });
 });
 
@@ -450,6 +472,7 @@ describe("静的なページ・レイアウト", () => {
       expect(html).toContain(`id="${id}"`);
     }
     expect(html).toContain('href="/help#services"');
+    expect(html).toContain('href="/settings#apps"');
     expect(html).toContain('href="/welcome"');
     expect(html).toContain("YouTube Music");
   });

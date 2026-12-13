@@ -387,7 +387,11 @@ export default function HelpPage() {
             <li>できないこと：曲やタグ・歌唱記録の削除、アカウントの操作はできません</li>
           </ul>
           <h3>接続をやめるとき</h3>
-          <p>AI アプリ側の設定画面で、追加した Setlistic のコネクタを削除してください。</p>
+          <p>
+            <Link href="/settings#apps">設定の「接続しているアプリ」</Link>
+            から、いつでも接続を解除できます。あわせて、AI
+            アプリ側の設定画面でもコネクタを削除しておくと安心です。
+          </p>
         </section>
 
         <section id={id("data")} aria-labelledby="h-data">

@@ -13,6 +13,7 @@ vi.mock("./actions", () => ({
   updateFieldAction: vi.fn(),
   deleteFieldAction: vi.fn(),
   reorderFieldsAction: vi.fn(),
+  revokeConnectedAppAction: vi.fn(),
   deleteAccountAction: vi.fn(),
 }));
 
@@ -21,9 +22,11 @@ import {
   deleteAccountAction,
   deleteFieldAction,
   reorderFieldsAction,
+  revokeConnectedAppAction,
   saveDisplaySettingsAction,
   updateFieldAction,
 } from "./actions";
+import { ConnectedAppsSection } from "./ConnectedAppsSection";
 import { DangerSection } from "./DangerSection";
 import { DataSection } from "./DataSection";
 import { FieldsSection } from "./FieldsSection";
@@ -66,6 +69,7 @@ describe("SettingsScreen", () => {
         groups={[{ id: "g1", name: "ジャンル" }]}
         isAdmin={false}
         quota={{ used: 10, max: 500 }}
+        connectedApps={[]}
         {...over}
       />,
     );
@@ -386,5 +390,73 @@ describe("DangerSection", () => {
     expect(dialog).not.toHaveAttribute("open");
     await userEvent.click(screen.getByRole("button", { name: "アカウントを削除" }));
     expect(input).toHaveValue("");
+  });
+});
+
+describe("ConnectedAppsSection", () => {
+  const apps = [
+    {
+      clientId: "11111111-1111-4111-8111-111111111111",
+      name: "Claude",
+      host: "claude.ai",
+      grantedAt: "2026-12-06T12:00:00Z",
+    },
+    {
+      clientId: "22222222-2222-4222-8222-222222222222",
+      name: "外部アプリ",
+      host: "",
+      grantedAt: "",
+    },
+  ];
+
+  it("接続がないときの案内とヘルプへのリンクを出す", () => {
+    render(<ConnectedAppsSection apps={[]} />);
+    expect(screen.getByText("接続しているアプリはありません。")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "ヘルプの「AIから使う」" })).toHaveAttribute(
+      "href",
+      "/help#ai",
+    );
+  });
+
+  it("取得失敗時はエラーを出す", () => {
+    render(<ConnectedAppsSection apps={null} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("接続しているアプリを読み込めませんでした");
+  });
+
+  it("アプリ名・ホスト・許可日を出し、確認してから接続を解除する", async () => {
+    vi.mocked(revokeConnectedAppAction).mockResolvedValue(ok);
+    render(<ConnectedAppsSection apps={apps} />);
+    expect(screen.getByText("Claude")).toBeInTheDocument();
+    expect(screen.getByText("claude.ai ／ 許可日：2026年12月6日")).toBeInTheDocument();
+    expect(screen.getByText("外部アプリ")).toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByRole("button", { name: "接続を解除" })[0]);
+    const dialog = screen.getByRole("dialog", { name: "「Claude」の接続を解除しますか？" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
+    expect(revokeConnectedAppAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await userEvent.click(screen.getAllByRole("button", { name: "接続を解除" })[0]);
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "接続を解除" }),
+    );
+    expect(revokeConnectedAppAction).toHaveBeenCalledWith(apps[0].clientId);
+    expect(await screen.findByRole("status")).toHaveTextContent("「Claude」の接続を解除しました。");
+    expect(refresh).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("解除に失敗したらエラーメッセージを出す", async () => {
+    vi.mocked(revokeConnectedAppAction).mockResolvedValue({
+      status: "error",
+      message: "解除できませんでした",
+    });
+    render(<ConnectedAppsSection apps={[apps[0]]} />);
+    await userEvent.click(screen.getByRole("button", { name: "接続を解除" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "接続を解除" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("解除できませんでした");
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
