@@ -26,7 +26,7 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
-    version: "0.18.0",
+    version: "0.17.1",
     date: "2026-12-13",
     changes: [
       {
