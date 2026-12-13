@@ -26,6 +26,16 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.17.1",
+    date: "2026-12-13",
+    changes: [
+      {
+        kind: "feature",
+        text: "設定画面に「接続しているアプリ」を追加し、接続を許可した AI アプリの確認と接続の解除ができるようにしました",
+      },
+    ],
+  },
+  {
     version: "0.17.0",
     date: "2026-12-11",
     changes: [

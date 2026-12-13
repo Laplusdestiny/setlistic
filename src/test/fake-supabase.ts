@@ -71,6 +71,10 @@ export function fakeSupabase(
         data: { url: "https://accounts.example/oauth" as string | null },
         error: null as unknown,
       })),
+      oauth: {
+        listGrants: vi.fn(async () => ({ data: [] as unknown[] | null, error: null as unknown })),
+        revokeGrant: vi.fn(async () => ({ data: {} as unknown, error: null as unknown })),
+      },
     },
   };
 

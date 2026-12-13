@@ -14,6 +14,7 @@ import {
   deleteAccountAction,
   deleteFieldAction,
   reorderFieldsAction,
+  revokeConnectedAppAction,
   saveDisplaySettingsAction,
   updateFieldAction,
 } from "./actions";
@@ -211,5 +212,31 @@ describe("deleteAccountAction", () => {
       err("削除できませんでした。時間をおいてもう一度お試しください。"),
     );
     expect(sb.client.auth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("revokeConnectedAppAction", () => {
+  it("UUID でなければアプリが見つからないエラー", async () => {
+    expect(await revokeConnectedAppAction("not-a-uuid")).toEqual(err("アプリが見つかりません"));
+    expect(sb.client.auth.oauth.revokeGrant).not.toHaveBeenCalled();
+  });
+
+  it("指定したクライアントの接続を解除する", async () => {
+    expect(await revokeConnectedAppAction(F1)).toEqual(ok);
+    expect(sb.client.auth.oauth.revokeGrant).toHaveBeenCalledWith({ clientId: F1 });
+  });
+
+  it("Supabase のエラー・例外なら失敗メッセージを返す", async () => {
+    sb.client.auth.oauth.revokeGrant.mockResolvedValueOnce({
+      data: null,
+      error: { message: "failed" },
+    });
+    expect(await revokeConnectedAppAction(F1)).toEqual(
+      err("接続を解除できませんでした。時間をおいてもう一度お試しください。"),
+    );
+    sb.client.auth.oauth.revokeGrant.mockRejectedValueOnce(new Error("network"));
+    expect(await revokeConnectedAppAction(F1)).toEqual(
+      err("接続を解除できませんでした。時間をおいてもう一度お試しください。"),
+    );
   });
 });

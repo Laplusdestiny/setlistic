@@ -440,6 +440,10 @@ textarea.input {
   color: var(--color-danger);
 }
 
+.fieldTools .linkDanger:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
 .dialog {
   width: min(92vw, 420px);
   padding: 20px;

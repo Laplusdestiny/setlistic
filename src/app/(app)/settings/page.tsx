@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFallback } from "@/components/PageFallback";
+import { listConnectedApps } from "@/lib/auth/connected-apps";
 import {
   getSongQuota,
   getUserSettings,
@@ -23,7 +24,7 @@ export default function SettingsPage() {
 
 async function SettingsLoader() {
   const { supabase, userId } = await requireUser();
-  const [settings, fields, tags, groups, claims, admin, quota] = await Promise.all([
+  const [settings, fields, tags, groups, claims, admin, quota, connectedApps] = await Promise.all([
     getUserSettings(supabase, userId),
     listCustomFields(supabase),
     listTagsWithCount(supabase),
@@ -31,6 +32,7 @@ async function SettingsLoader() {
     supabase.auth.getClaims(),
     isAppAdmin(supabase),
     getSongQuota(supabase),
+    listConnectedApps(supabase),
   ]);
 
   return (
@@ -40,6 +42,7 @@ async function SettingsLoader() {
       settings={settings}
       isAdmin={admin}
       quota={quota}
+      connectedApps={connectedApps}
       fields={fields}
       tags={tags.map(({ id, name, groupId }) => ({ id, name, groupId }))}
       groups={(groups.data ?? []).map((g) => ({ id: g.id, name: g.name }))}

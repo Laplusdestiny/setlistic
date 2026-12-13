@@ -118,6 +118,18 @@ export async function reorderFieldsAction(ids: string[]): Promise<Result> {
   return error ? FAILED : ok;
 }
 
+/** 接続している AI アプリ（OAuth クライアント）の接続を解除する */
+export async function revokeConnectedAppAction(clientId: string): Promise<Result> {
+  const { supabase } = await requireUser();
+  if (!isId(clientId)) return fail("アプリが見つかりません");
+  try {
+    const { error } = await supabase.auth.oauth.revokeGrant({ clientId });
+    return error ? fail("接続を解除できませんでした。時間をおいてもう一度お試しください。") : ok;
+  } catch {
+    return fail("接続を解除できませんでした。時間をおいてもう一度お試しください。");
+  }
+}
+
 /**
  * アカウントの削除。DB関数 delete_my_account（呼び出したユーザー自身の行だけを消す）を使う。
  * サービスロールキーは使わない。全データは外部キーの cascade で消える。

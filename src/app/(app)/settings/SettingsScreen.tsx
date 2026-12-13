@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { signOut } from "@/app/login/actions";
+import type { ConnectedApp } from "@/lib/auth/connected-apps";
 import type { CustomField } from "@/lib/custom-fields";
 import type { UserSettings } from "@/lib/songs/queries";
 import { quotaStatus, type Quota } from "@/lib/songs/quota";
@@ -11,6 +12,7 @@ import { HELP_PATH } from "@/lib/help";
 import { SORT_KEYS, SORT_LABELS } from "@/lib/songs/sort";
 import { TUTORIAL_PATH } from "@/lib/tutorial";
 import type { GroupOption, TagOption } from "@/lib/tags/types";
+import { ConnectedAppsSection } from "./ConnectedAppsSection";
 import { DangerSection } from "./DangerSection";
 import { DataSection } from "./DataSection";
 import { FieldsSection } from "./FieldsSection";
@@ -27,6 +29,8 @@ type Props = {
   isAdmin: boolean;
   /** 登録曲数と上限 */
   quota: Quota | null;
+  /** 接続している AI アプリ一覧（取得失敗時は null） */
+  connectedApps: ConnectedApp[] | null;
 };
 
 const NAV = [
@@ -34,10 +38,20 @@ const NAV = [
   { href: "#fields", label: "カスタム項目" },
   { href: "#view", label: "表示" },
   { href: "#data", label: "データ" },
+  { href: "#apps", label: "接続しているアプリ" },
   { href: "#danger", label: "アカウントの削除" },
 ] as const;
 
-export function SettingsScreen({ email, settings, fields, tags, groups, isAdmin, quota }: Props) {
+export function SettingsScreen({
+  email,
+  settings,
+  fields,
+  tags,
+  groups,
+  isAdmin,
+  quota,
+  connectedApps,
+}: Props) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -101,6 +115,8 @@ export function SettingsScreen({ email, settings, fields, tags, groups, isAdmin,
           <DisplaySection settings={settings} tags={tags} groups={groups} />
 
           <DataSection />
+
+          <ConnectedAppsSection apps={connectedApps} />
 
           <DangerSection />
 
