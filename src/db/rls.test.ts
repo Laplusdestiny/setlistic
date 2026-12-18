@@ -1708,7 +1708,7 @@ describe.skipIf(!url)("RLS・招待制フック・初期データ（実DB）", (
     it("record_setlist_sing で歌唱記録と歌い済みチェックが連動し、reset_setlist_sung で外せる", async () => {
       await as(S1, async (tx) => {
         const [first] = await tx`select item_id from get_setlist_items(${setlist1}) limit 1`;
-        await tx`select record_setlist_sing(${setlist1}, ${first.item_id}, '2026-12-18', 2, 'よかった')`;
+        await tx`select record_setlist_sing(${setlist1}, ${first.item_id}, '2026-12-18', 2::smallint, 'よかった')`;
         const items =
           await tx`select sung, last_ease, sung_count from get_setlist_items(${setlist1})`;
         expect(items[0]).toMatchObject({ sung: true, last_ease: 2 });
@@ -1746,10 +1746,8 @@ describe.skipIf(!url)("RLS・招待制フック・初期データ（実DB）", (
         // 他人の曲を自分のセットリストに入れようとすると RLS (42501) で拒否
         await rejects(tx`select add_setlist_items(${setlist1}, ${[songOther]}::uuid[])`);
       });
-      await as(null, async (tx) => {
-        await rejects(tx`select * from list_setlists(false)`);
-        await rejects(tx`select create_setlist('x')`);
-      });
+      await as(null, (tx) => rejects(tx`select * from list_setlists(false)`));
+      await as(null, (tx) => rejects(tx`select create_setlist('x')`));
     });
 
     it("export_data / import_data でセットリストと曲順が別アカウントへ復元でき、再インポートで重複しない", async () => {
