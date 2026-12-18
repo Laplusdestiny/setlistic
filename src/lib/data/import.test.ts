@@ -147,6 +147,13 @@ describe("parseImport: タグ・グループ・項目・設定", () => {
             null,
           ],
         },
+        {
+          name: "最小限",
+          memo: "  ",
+          planned_date: "invalid",
+          archived_at: "not-a-date",
+          created_at: "not-a-date",
+        },
         { name: "  " },
         null,
       ],
@@ -162,6 +169,14 @@ describe("parseImport: タグ・グループ・項目・設定", () => {
           { apple_track_id: 123, title: "夜に駆ける", artist: "YOASOBI", sung: true },
           { apple_track_id: null, title: "手入力", artist: "A", sung: false },
         ],
+      },
+      {
+        name: "最小限",
+        memo: null,
+        planned_date: null,
+        archived_at: null,
+        created_at: null,
+        items: [],
       },
     ]);
     expect(r.warnings).toEqual(["セットリスト2件は形式が正しくないため取り込みません"]);

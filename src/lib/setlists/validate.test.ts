@@ -33,6 +33,7 @@ describe("validateSetlistInput", () => {
 
   it("オブジェクトでない・名前空・文字数超過・不正日付を拒否する", () => {
     expect(validateSetlistInput(null).ok).toBe(false);
+    expect(validateSetlistInput({ name: 123 }).ok).toBe(false);
     expect(validateSetlistInput({ name: "   " }).ok).toBe(false);
     expect(validateSetlistInput({ name: "あ".repeat(SETLIST_NAME_MAX + 1) }).ok).toBe(false);
     expect(validateSetlistInput({ name: "ok", memo: "あ".repeat(SETLIST_MEMO_MAX + 1) }).ok).toBe(

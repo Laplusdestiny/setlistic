@@ -112,6 +112,8 @@ describe("duplicateSetlistAction", () => {
       status: "error",
       message: "セットリストが見つかりません。",
     });
+    setup({ rpc: { duplicate_setlist: { error: { code: "XX000" } } } });
+    expect(await duplicateSetlistAction(SL)).toMatchObject({ status: "error" });
     setup({ rpc: { duplicate_setlist: { data: null } } });
     expect(await duplicateSetlistAction(SL)).toMatchObject({ status: "error" });
   });
@@ -122,9 +124,13 @@ describe("曲の追加・並び替え・削除・チェック・歌唱連動", (
     expect(await addSetlistItemsAction(SL, [])).toEqual({ status: "ok", added: 0 });
     setup({ rpc: { add_setlist_items: { data: 1 } } });
     expect(await addSetlistItemsAction(SL, [SONG])).toEqual({ status: "ok", added: 1 });
+    setup({ rpc: { add_setlist_items: { data: null } } });
+    expect(await addSetlistItemsAction(SL, [SONG])).toEqual({ status: "ok", added: 0 });
     expect(await addSetlistItemsAction("bad", [SONG])).toMatchObject({ status: "error" });
     expect(await addSetlistItemsAction(SL, ["bad"])).toMatchObject({ status: "error" });
     setup({ rpc: { add_setlist_items: { error: { code: "P0002" } } } });
+    expect(await addSetlistItemsAction(SL, [SONG])).toMatchObject({ status: "error" });
+    setup({ rpc: { add_setlist_items: { error: { code: "XX000" } } } });
     expect(await addSetlistItemsAction(SL, [SONG])).toMatchObject({ status: "error" });
   });
 
@@ -134,11 +140,15 @@ describe("曲の追加・並び替え・削除・チェック・歌唱連動", (
     expect(await reorderSetlistItemsAction(SL, ["bad"])).toMatchObject({ status: "error" });
     setup({ rpc: { reorder_setlist_items: { error: { code: "P0002" } } } });
     expect(await reorderSetlistItemsAction(SL, [ITEM])).toMatchObject({ status: "error" });
+    setup({ rpc: { reorder_setlist_items: { error: { code: "XX000" } } } });
+    expect(await reorderSetlistItemsAction(SL, [ITEM])).toMatchObject({ status: "error" });
 
     setup();
     expect(await removeSetlistItemAction(SL, ITEM)).toEqual({ status: "ok" });
     expect(await removeSetlistItemAction("bad", ITEM)).toMatchObject({ status: "error" });
     setup({ rpc: { remove_setlist_item: { error: { code: "P0002" } } } });
+    expect(await removeSetlistItemAction(SL, ITEM)).toMatchObject({ status: "error" });
+    setup({ rpc: { remove_setlist_item: { error: { code: "XX000" } } } });
     expect(await removeSetlistItemAction(SL, ITEM)).toMatchObject({ status: "error" });
 
     setup();
@@ -146,11 +156,15 @@ describe("曲の追加・並び替え・削除・チェック・歌唱連動", (
     expect(await toggleSetlistItemSungAction("bad", ITEM, true)).toMatchObject({ status: "error" });
     setup({ rpc: { set_setlist_item_sung: { error: { code: "P0002" } } } });
     expect(await toggleSetlistItemSungAction(SL, ITEM, true)).toMatchObject({ status: "error" });
+    setup({ rpc: { set_setlist_item_sung: { error: { code: "XX000" } } } });
+    expect(await toggleSetlistItemSungAction(SL, ITEM, true)).toMatchObject({ status: "error" });
 
     setup();
     expect(await resetSetlistSungAction(SL)).toEqual({ status: "ok" });
     expect(await resetSetlistSungAction("bad")).toMatchObject({ status: "error" });
     setup({ rpc: { reset_setlist_sung: { error: { code: "P0002" } } } });
+    expect(await resetSetlistSungAction(SL)).toMatchObject({ status: "error" });
+    setup({ rpc: { reset_setlist_sung: { error: { code: "XX000" } } } });
     expect(await resetSetlistSungAction(SL)).toMatchObject({ status: "error" });
   });
 
@@ -186,6 +200,10 @@ describe("曲の追加・並び替え・削除・チェック・歌唱連動", (
       }),
     ).toMatchObject({ status: "error" });
     setup({ rpc: { record_setlist_sing: { error: { code: "P0002" } } } });
+    expect(
+      await recordSetlistSingAction({ setlistId: SL, itemId: ITEM, songId: SONG }),
+    ).toMatchObject({ status: "error" });
+    setup({ rpc: { record_setlist_sing: { error: { code: "XX000" } } } });
     expect(
       await recordSetlistSingAction({ setlistId: SL, itemId: ITEM, songId: SONG }),
     ).toMatchObject({ status: "error" });

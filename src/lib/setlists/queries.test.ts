@@ -47,7 +47,9 @@ describe("listSetlists", () => {
     ]);
   });
 
-  it("RPC エラー時は例外を投げる", async () => {
+  it("data が null のときは空配列を返し、RPC エラー時は例外を投げる", async () => {
+    const { c: cNull } = client({ rpc: { list_setlists: { data: null } } });
+    expect(await listSetlists(cNull)).toEqual([]);
     const { c } = client({ rpc: { list_setlists: { error: { message: "err" } } } });
     await expect(listSetlists(c)).rejects.toThrow("セットリストの読み込みに失敗しました");
   });
@@ -121,21 +123,23 @@ describe("getSetlist", () => {
     expect(detail?.items[1].tags).toEqual([]);
   });
 
-  it("items RPC エラー時は例外を投げる", async () => {
+  it("items が null なら空配列、エラー時は例外を投げる", async () => {
+    const meta = {
+      id: SL_ID,
+      name: "x",
+      memo: null,
+      planned_date: null,
+      archived_at: null,
+      created_at: "2026-12-18T00:00:00Z",
+      updated_at: "2026-12-18T00:00:00Z",
+    };
+    const { c: cNull } = client({
+      tables: { setlists: { data: meta } },
+      rpc: { get_setlist_items: { data: null } },
+    });
+    expect((await getSetlist(cNull, SL_ID))?.items).toEqual([]);
     const { c } = client({
-      tables: {
-        setlists: {
-          data: {
-            id: SL_ID,
-            name: "x",
-            memo: null,
-            planned_date: null,
-            archived_at: null,
-            created_at: "2026-12-18T00:00:00Z",
-            updated_at: "2026-12-18T00:00:00Z",
-          },
-        },
-      },
+      tables: { setlists: { data: meta } },
       rpc: { get_setlist_items: { error: { message: "boom" } } },
     });
     await expect(getSetlist(c, SL_ID)).rejects.toThrow("セットリストの曲の読み込みに失敗しました");

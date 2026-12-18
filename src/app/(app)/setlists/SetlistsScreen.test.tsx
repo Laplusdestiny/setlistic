@@ -57,30 +57,42 @@ describe("SetlistsScreen", () => {
     expect(screen.getByText("先月のカラオケ")).toBeInTheDocument();
   });
 
-  it("0件のときは空状態メッセージを出す", async () => {
+  it("0件のときは空状態メッセージを出し、「最初のセットリストを作る」やキャンセルが動く", async () => {
     const user = userEvent.setup();
     render(<SetlistsScreen active={[]} archived={[]} />);
     expect(screen.getByText("まだセットリストがありません。")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "＋ 最初のセットリストを作る" }));
+    expect(screen.getByLabelText("セットリスト名（必須）")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "キャンセル" }));
+    expect(screen.queryByLabelText("セットリスト名（必須）")).toBeNull();
     await user.click(screen.getByRole("button", { name: "アーカイブ（0）" }));
     expect(screen.getByText("アーカイブしたセットリストはありません。")).toBeInTheDocument();
   });
 
-  it("新規作成すると作成アクションを呼び詳細ページへ移動する", async () => {
+  it("曲0件・予定日なしのカードも表示でき、予定日付きで新規作成できる", async () => {
     const user = userEvent.setup();
     vi.mocked(createSetlistAction).mockResolvedValue({
       status: "ok",
       id: "33333333-3333-4333-8333-333333333333",
     });
-    render(<SetlistsScreen active={[]} archived={[]} />);
+    render(
+      <SetlistsScreen
+        active={[sl({ itemCount: 0, sungCount: 0, plannedDate: null, memo: null })]}
+        archived={[]}
+      />,
+    );
+    expect(screen.getByText("0曲")).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: "＋ 新規作成" }));
     await user.type(screen.getByLabelText("セットリスト名（必須）"), "忘年会");
+    await user.type(screen.getByLabelText("予定日・実施日（任意）"), "2026-12-30");
     await user.type(screen.getByLabelText("メモ（任意）"), "盛り上がる曲");
     await user.click(screen.getByRole("button", { name: "作成して曲を選ぶ" }));
 
     expect(createSetlistAction).toHaveBeenCalledWith({
       name: "忘年会",
       memo: "盛り上がる曲",
-      plannedDate: null,
+      plannedDate: "2026-12-30",
     });
     expect(router.push).toHaveBeenCalledWith("/setlists/33333333-3333-4333-8333-333333333333");
   });
