@@ -234,6 +234,52 @@ export const savedSearches = pgTable(
   () => [ownRows("saved_searches")],
 ).enableRLS();
 
+// ───────── セットリスト ─────────
+export const setlists = pgTable(
+  "setlists",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    name: text("name").notNull(),
+    memo: text("memo"),
+    plannedDate: date("planned_date"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("setlists_user_updated_idx").on(t.userId, t.updatedAt.desc()), ownRows("setlists")],
+).enableRLS();
+
+export const setlistItems = pgTable(
+  "setlist_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    setlistId: uuid("setlist_id")
+      .notNull()
+      .references(() => setlists.id, { onDelete: "cascade" }),
+    songId: uuid("song_id")
+      .notNull()
+      .references(() => songs.id, { onDelete: "cascade" }),
+    userId: userId(),
+    position: integer("position").notNull().default(0),
+    sung: boolean("sung").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("setlist_items_setlist_song_unique").on(t.setlistId, t.songId),
+    index("setlist_items_setlist_position_idx").on(t.setlistId, t.position),
+    index("setlist_items_song_idx").on(t.songId),
+    pgPolicy("setlist_items_own_rows", {
+      for: "all",
+      to: authenticatedRole,
+      using: sql`${authUid} = ${t.userId}`,
+      withCheck: sql`${authUid} = ${t.userId}
+        and exists (select 1 from setlists r where r.id = ${t.setlistId} and r.user_id = ${authUid})
+        and exists (select 1 from songs r where r.id = ${t.songId} and r.user_id = ${authUid})`,
+    }),
+  ],
+).enableRLS();
+
 // ───────── ユーザー設定 ─────────
 // テーマ列は持たない：MVPはライトのみ（open-questions #7）
 export const userSettings = pgTable(

@@ -12,6 +12,7 @@ type ImportResult =
         songs_skipped: number;
         tags_added: number;
         fields_added: number;
+        setlists_added?: number;
       };
       warnings: string[];
     }
@@ -53,7 +54,7 @@ export function DataSection() {
       <div className={styles.field}>
         <span className={styles.label}>エクスポート</span>
         <p className={styles.hint}>
-          曲・タグ・カスタム項目・歌唱記録をまとめて書き出します。JSONは別のアカウントへの取り込み（インポート）にも使えます。
+          曲・タグ・カスタム項目・歌唱記録・セットリストをまとめて書き出します。JSONは別のアカウントへの取り込み（インポート）にも使えます。
         </p>
         <div className={styles.buttons}>
           <a className={styles.secondary} href="/api/export?format=json" download>
@@ -94,7 +95,10 @@ export function DataSection() {
               取り込みました：曲 {result.result.songs_added}件を追加
               {result.result.songs_skipped > 0 &&
                 `（${result.result.songs_skipped}件は登録済みのためスキップ）`}
-              、タグ {result.result.tags_added}件、項目 {result.result.fields_added}件を追加。
+              、タグ {result.result.tags_added}件、項目 {result.result.fields_added}件
+              {(result.result.setlists_added ?? 0) > 0 &&
+                `、セットリスト ${result.result.setlists_added}件`}
+              を追加。
             </p>
             {result.warnings.length > 0 && (
               <ul>

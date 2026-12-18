@@ -21,6 +21,11 @@ describe("redactAnalyticsUrl", () => {
       `${ORIGIN}/songs/11111111-2222-4333-8444-555555555555?edit=1`,
       `${ORIGIN}/songs/[id]`,
     ],
+    [
+      "セットリストの ID を伏せる",
+      `${ORIGIN}/setlists/11111111-2222-4333-8444-555555555555`,
+      `${ORIGIN}/setlists/[id]`,
+    ],
     ["そのままでよい URL は変えない", `${ORIGIN}/search`, `${ORIGIN}/search`],
     ["トップ", `${ORIGIN}/`, `${ORIGIN}/`],
   ])("%s", (_, input, expected) => {

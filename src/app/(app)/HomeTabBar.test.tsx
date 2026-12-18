@@ -21,35 +21,52 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("HomeTabBar: セトリ／上へ", () => {
-  it("いちばん上にいるときは「セトリ」のリンク", () => {
-    render(<HomeTabBar searchHref="/search" />);
-    expect(within(tabbar()).getByRole("link", { name: "セトリ" })).toHaveAttribute("href", "/");
+describe("HomeTabBar: レパートリー／上へ／セットリスト", () => {
+  it("いちばん上にいるときは「レパートリー」と「セットリスト」のリンク", () => {
+    render(<HomeTabBar />);
+    expect(within(tabbar()).getByRole("link", { name: "レパートリー" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(within(tabbar()).getByRole("link", { name: "セットリスト" })).toHaveAttribute(
+      "href",
+      "/setlists",
+    );
     expect(within(tabbar()).queryByRole("button", { name: "いちばん上へ戻る" })).toBeNull();
   });
 
-  it("下へスクロールしているあいだは「上へ」に替わり、上に戻ると「セトリ」に戻る", () => {
-    render(<HomeTabBar searchHref="/search" />);
+  it("下へスクロールしているあいだは「上へ」に替わり、上に戻ると「レパートリー」に戻る", () => {
+    render(<HomeTabBar />);
     scrollTo(10);
     // 少しの揺れ（iPhone の引っ張り）では替えない
-    expect(within(tabbar()).getByRole("link", { name: "セトリ" })).toBeInTheDocument();
+    expect(within(tabbar()).getByRole("link", { name: "レパートリー" })).toBeInTheDocument();
     scrollTo(400);
     const up = within(tabbar()).getByRole("button", { name: "いちばん上へ戻る" });
     expect(up).toHaveTextContent("上へ");
-    expect(within(tabbar()).queryByRole("link", { name: "セトリ" })).toBeNull();
+    expect(within(tabbar()).queryByRole("link", { name: "レパートリー" })).toBeNull();
     scrollTo(0);
-    expect(within(tabbar()).getByRole("link", { name: "セトリ" })).toBeInTheDocument();
+    expect(within(tabbar()).getByRole("link", { name: "レパートリー" })).toBeInTheDocument();
+  });
+
+  it("セットリスト画面で active='setlists' のときはスクロールしても「上へ」にならずセットリストが現在地", () => {
+    render(<HomeTabBar active="setlists" />);
+    scrollTo(400);
+    expect(within(tabbar()).getByRole("link", { name: "レパートリー" })).toBeInTheDocument();
+    expect(within(tabbar()).getByRole("link", { name: "セットリスト" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("「上へ」を押すと、いちばん上まで滑らかに戻る（条件の付いた URL は変えない）", () => {
-    render(<HomeTabBar searchHref="/search" />);
+    render(<HomeTabBar />);
     scrollTo(400);
     fireEvent.click(screen.getByRole("button", { name: "いちばん上へ戻る" }));
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
   });
 
-  it("「上へ」で戻ったら、消えたボタンの代わりに「セトリ」へフォーカスを移す。手でスクロールして戻ったときは移さない", () => {
-    render(<HomeTabBar searchHref="/search" />);
+  it("「上へ」で戻ったら、消えたボタンの代わりに「レパートリー」へフォーカスを移す。手でスクロールして戻ったときは移さない", () => {
+    render(<HomeTabBar />);
     scrollTo(400);
     scrollTo(0);
     expect(document.activeElement).toBe(document.body);
@@ -59,7 +76,7 @@ describe("HomeTabBar: セトリ／上へ", () => {
     up.focus();
     fireEvent.click(up);
     scrollTo(0);
-    expect(document.activeElement).toBe(screen.getByRole("link", { name: "セトリ" }));
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "レパートリー" }));
   });
 
   it("動きを減らす設定なら、すぐに移る", () => {
@@ -67,7 +84,7 @@ describe("HomeTabBar: セトリ／上へ", () => {
     vi.spyOn(window, "matchMedia").mockImplementation((q) =>
       q.includes("reduced-motion") ? ({ matches: true } as MediaQueryList) : mm(q),
     );
-    render(<HomeTabBar searchHref="/search" />);
+    render(<HomeTabBar />);
     scrollTo(400);
     fireEvent.click(screen.getByRole("button", { name: "いちばん上へ戻る" }));
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });

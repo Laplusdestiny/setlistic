@@ -11,6 +11,7 @@ export const HELP_SECTIONS = {
   tags: "tags",
   search: "search",
   random: "random",
+  setlists: "setlists",
   homeScreen: "home-screen",
   pc: "pc",
   ai: "ai",
