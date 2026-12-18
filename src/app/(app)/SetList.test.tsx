@@ -16,6 +16,11 @@ vi.mock("./search/actions", () => ({
   deleteSavedSearchAction: vi.fn(async () => ({ status: "ok" })),
   saveSearchAction: vi.fn(),
 }));
+vi.mock("@/app/(app)/setlists/actions", () => ({
+  listActiveSetlistsAction: vi.fn(async () => ({ status: "ok", setlists: [] })),
+  addSetlistItemsAction: vi.fn(async () => ({ status: "ok", added: 1 })),
+  createSetlistAction: vi.fn(async () => ({ status: "ok", id: "sl-1" })),
+}));
 vi.mock("@/components/SongPanel", () => ({
   SongPanel: (p: { song: SongRow; onDeleted: () => void }) => (
     <div>
@@ -371,5 +376,29 @@ describe("SetList: PC のレイアウト", () => {
     expect(within(panel).getByLabelText("この条件に名前を付けて保存")).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole("button", { name: "リセット" }));
     expect(router.replace).toHaveBeenLastCalledWith("/", { scroll: false });
+  });
+
+  it("一覧の「セットリストにする」とランダム結果の「セットリストに追加」から追加ダイアログを開閉できる", async () => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    });
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "セットリストにする" }));
+    const dlg = await screen.findByRole("dialog", { name: "セットリストに追加" });
+    await userEvent.click(within(dlg).getByRole("button", { name: "閉じる" }));
+    expect(screen.queryByRole("dialog", { name: "セットリストに追加" })).toBeNull();
+
+    // ランダム選曲からセットリストに追加（動きを減らす設定で即結果表示）
+    const mm = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((q) =>
+      q.includes("reduced-motion") ? ({ matches: true } as MediaQueryList) : mm(q),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /ランダム/ }));
+    const slot = screen.getByRole("dialog", { name: "ランダムに1曲" });
+    await userEvent.click(within(slot).getByRole("button", { name: "セットリストに追加" }));
+    expect(await screen.findByRole("dialog", { name: "セットリストに追加" })).toBeInTheDocument();
   });
 });

@@ -6,6 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./actions", () => ({ bulkEditTagsAction: vi.fn() }));
+vi.mock("@/app/(app)/setlists/actions", () => ({
+  listActiveSetlistsAction: vi.fn(async () => ({ status: "ok", setlists: [] })),
+  addSetlistItemsAction: vi.fn(async () => ({ status: "ok", added: 1 })),
+  createSetlistAction: vi.fn(async () => ({ status: "ok", id: "sl-1" })),
+}));
 
 import { bulkEditTagsAction } from "./actions";
 import { BulkEditScreen } from "./BulkEditScreen";
@@ -166,5 +171,19 @@ describe("BulkEditScreen: タグの変更", () => {
       many,
     );
     expect(screen.getByText("一度に変更できるのは500曲までです。")).toBeInTheDocument();
+  });
+
+  it("選んだ曲からセットリスト追加ダイアログを開閉できる", async () => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    });
+    setup(["s1"]);
+    await userEvent.click(screen.getByRole("button", { name: "選んだ 1 曲をセットリストに追加" }));
+    const dlg = await screen.findByRole("dialog", { name: "セットリストに追加" });
+    await userEvent.click(within(dlg).getByRole("button", { name: "閉じる" }));
+    expect(screen.queryByRole("dialog", { name: "セットリストに追加" })).toBeNull();
   });
 });

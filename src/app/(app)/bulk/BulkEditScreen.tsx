@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState, useTransition } from "react";
+import { AddToSetlistDialog } from "@/components/AddToSetlistDialog";
 import { TagPicker } from "@/components/TagPicker";
 import { BULK_MAX_SONGS } from "@/lib/songs/bulk-tags";
 import { normalizeSearchText } from "@/lib/search/conditions";
@@ -38,6 +39,7 @@ export function BulkEditScreen({ songs, tags, groups, preselectedIds }: Props) {
   const [newTags, setNewTags] = useState<NewTag[]>([]);
   const [remove, setRemove] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [setlistOpen, setSetlistOpen] = useState(false);
   const [pending, start] = useTransition();
 
   const needle = normalizeSearchText(q.trim());
@@ -283,9 +285,24 @@ export function BulkEditScreen({ songs, tags, groups, preselectedIds }: Props) {
                   ? "曲を選んでください"
                   : `${selected.size}曲に適用`}
             </button>
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={pending || selected.size === 0 || tooMany}
+              onClick={() => setSetlistOpen(true)}
+            >
+              {selected.size > 0
+                ? `選んだ ${selected.size} 曲をセットリストに追加`
+                : "セットリストに追加"}
+            </button>
           </div>
         </aside>
       </div>
+      <AddToSetlistDialog
+        open={setlistOpen}
+        songs={songs.filter((s) => selected.has(s.id)).map((s) => ({ id: s.id, lastSungAt: null }))}
+        onClose={() => setSetlistOpen(false)}
+      />
     </div>
   );
 }
