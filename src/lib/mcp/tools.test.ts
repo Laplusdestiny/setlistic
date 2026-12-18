@@ -874,9 +874,17 @@ describe("セットリスト関連 MCP ツール", () => {
     expect(res.isError).toBeUndefined();
     expect(res.content[0].text).toContain("前半は余裕・後半に向けて難しめ");
     expect(res.content[0].text).not.toContain("artwork_url");
+
+    const sbNone = fakeSupabase({ tables: { setlists: { data: null } } });
+    const missing = await runGetSetlist(
+      { supabase: sbNone.client as never, userId: "u1" },
+      { setlist_id: SL },
+    );
+    expect(missing.isError).toBe(true);
+    expect(missing.content[0].text).toContain("見つかりませんでした");
   });
 
-  it("runCreateSetlist / runAddSongsToSetlist / runReorderSetlist", async () => {
+  it("runCreateSetlist / runAddSongsToSetlist / runReorderSetlist の正常系・異常系", async () => {
     const sb = fakeSupabase({
       rpc: {
         create_setlist: { data: SL },
@@ -894,6 +902,9 @@ describe("セットリスト関連 MCP ツール", () => {
     expect(created.isError).toBeUndefined();
     expect(created.content[0].text).toContain("AIセトリ");
 
+    const createdEmpty = await runCreateSetlist(ctx, { name: "曲なしセトリ" });
+    expect(createdEmpty.isError).toBeUndefined();
+
     const added = await runAddSongsToSetlist(ctx, { setlist_id: SL, song_ids: [S1] });
     expect(added.isError).toBeUndefined();
     expect(added.content[0].text).toContain("1 曲を追加");
@@ -902,10 +913,53 @@ describe("セットリスト関連 MCP ツール", () => {
     expect(reordered.isError).toBeUndefined();
 
     expect((await runCreateSetlist(ctx, { name: "   " })).isError).toBe(true);
+    expect((await runCreateSetlist(ctx, { name: "ok", song_ids: ["bad"] })).isError).toBe(true);
     expect((await runAddSongsToSetlist(ctx, { setlist_id: "bad", song_ids: [S1] })).isError).toBe(
       true,
     );
+    expect((await runAddSongsToSetlist(ctx, { setlist_id: SL, song_ids: ["bad"] })).isError).toBe(
+      true,
+    );
     expect((await runReorderSetlist(ctx, { setlist_id: "bad", item_ids: [I1] })).isError).toBe(
+      true,
+    );
+    expect((await runReorderSetlist(ctx, { setlist_id: SL, item_ids: ["bad"] })).isError).toBe(
+      true,
+    );
+
+    const sbZero = fakeSupabase({ rpc: { add_setlist_items: { data: null } } });
+    const zero = await runAddSongsToSetlist(
+      { supabase: sbZero.client as never, userId: "u1" },
+      { setlist_id: SL, song_ids: [S1] },
+    );
+    expect(zero.isError).toBeUndefined();
+    expect(zero.content[0].text).toContain("すでにセットリストに入っていました");
+
+    const sbNotFound = fakeSupabase({
+      rpc: {
+        create_setlist: { error: { message: "err" } },
+        add_setlist_items: { error: { code: "P0002" } },
+        reorder_setlist_items: { error: { code: "P0002" } },
+      },
+    });
+    const ctxNF = { supabase: sbNotFound.client as never, userId: "u1" };
+    expect((await runCreateSetlist(ctxNF, { name: "ok" })).isError).toBe(true);
+    expect((await runAddSongsToSetlist(ctxNF, { setlist_id: SL, song_ids: [S1] })).isError).toBe(
+      true,
+    );
+    expect((await runReorderSetlist(ctxNF, { setlist_id: SL, item_ids: [I1] })).isError).toBe(true);
+
+    const sbErr = fakeSupabase({
+      rpc: {
+        add_setlist_items: { error: { code: "XX000" } },
+        reorder_setlist_items: { error: { code: "XX000" } },
+      },
+    });
+    const ctxErr = { supabase: sbErr.client as never, userId: "u1" };
+    expect((await runAddSongsToSetlist(ctxErr, { setlist_id: SL, song_ids: [S1] })).isError).toBe(
+      true,
+    );
+    expect((await runReorderSetlist(ctxErr, { setlist_id: SL, item_ids: [I1] })).isError).toBe(
       true,
     );
   });
