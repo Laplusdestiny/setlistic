@@ -13,6 +13,7 @@ import {
   createSetlistAction,
   deleteSetlistAction,
   duplicateSetlistAction,
+  listActiveSetlistsAction,
   recordSetlistSingAction,
   removeSetlistItemAction,
   reorderSetlistItemsAction,
@@ -33,6 +34,15 @@ function setup(opts: Parameters<typeof fakeSupabase>[0] = {}) {
 }
 
 beforeEach(() => setup());
+
+describe("listActiveSetlistsAction", () => {
+  it("利用中のセットリスト一覧を返し、失敗時はエラーを返す", async () => {
+    setup({ rpc: { list_setlists: { data: [] } } });
+    expect(await listActiveSetlistsAction()).toEqual({ status: "ok", setlists: [] });
+    setup({ rpc: { list_setlists: { error: { message: "err" } } } });
+    expect(await listActiveSetlistsAction()).toMatchObject({ status: "error" });
+  });
+});
 
 describe("createSetlistAction", () => {
   it("検証した値と初期曲IDで create_setlist を呼ぶ", async () => {

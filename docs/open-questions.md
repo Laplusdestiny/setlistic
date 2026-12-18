@@ -62,7 +62,7 @@
   - 置き場所：既存の Next.js アプリ内の Route Handler（`src/app/api/mcp/route.ts` → `/api/mcp`）。`mcp-handler` v2 ＋ `@modelcontextprotocol/server` v2 で Streamable HTTP を提供
   - 認証：Supabase Auth の OAuth 2.1 サーバー＋動的クライアント登録。保護リソースメタデータは `/.well-known/oauth-protected-resource`、同意画面は Setlistic 側の `/oauth/consent`。Bearer トークンで作った Supabase クライアントで RLS を効かせ、サービスロールキーは使わない
   - 接続元：MCP 対応アプリなら何でも接続可。同意画面でアプリ名と戻り先ホスト名を表示して本人が判断する
-  - 提供ツール（8 個）：`search_songs`・`get_song`・`list_tags`・`list_saved_searches`・`random_songs`（今日歌った曲を除く）・`add_song_from_url`（要確認の外部曲は自動登録せず候補を返す）・`update_song_tags`・`record_sing`。削除・アカウント操作は出さず、結果に `artwork_url` を含めない
+  - 提供ツール（13 個）：`search_songs`・`get_song`・`list_tags`・`list_saved_searches`・`random_songs`（今日歌った曲を除く）・`add_song_from_url`（要確認の外部曲は自動登録せず候補を返す）・`update_song_tags`・`record_sing`・`list_setlists`・`get_setlist`・`create_setlist`・`add_songs_to_setlist`・`reorder_setlist`。削除・アカウント操作は出さず、結果に `artwork_url` を含めない
   - 後回しにした機能：#70（キー・メモの編集ツール）
 - **接続しているアプリの一覧と解除（Issue #71、2026-12-13）**：
   - 設定画面（`/settings#apps`）に「接続しているアプリ」を置き、`supabase.auth.oauth.listGrants()` で許可済みのアプリ（アプリ名・ホスト・許可日）を一覧表示する。取得に失敗したときは設定画面全体を落とさずエラー表示にとどめる

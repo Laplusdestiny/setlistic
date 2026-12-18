@@ -123,11 +123,16 @@ describe("POST /api/mcp", () => {
     const names = (listJson.result.tools as { name: string }[]).map((t) => t.name).sort();
     expect(names).toEqual([
       "add_song_from_url",
+      "add_songs_to_setlist",
+      "create_setlist",
+      "get_setlist",
       "get_song",
       "list_saved_searches",
+      "list_setlists",
       "list_tags",
       "random_songs",
       "record_sing",
+      "reorder_setlist",
       "search_songs",
       "update_song_tags",
     ]);

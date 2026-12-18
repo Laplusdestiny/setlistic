@@ -42,10 +42,12 @@ type Props = {
   onDecide: (id: string) => void;
   onRetry: () => void;
   onClose: () => void;
+  /** 当選曲をセットリストへ追加するときに呼ぶ（任意） */
+  onAddToSetlist?: (song: SongRow) => void;
 };
 
 /** ランダムに1曲選ぶときのスロット演出。曲名が切り替わりながら減速し、当選曲で止まる */
-export function RandomSlot({ target, onDecide, onRetry, onClose }: Props) {
+export function RandomSlot({ target, onDecide, onRetry, onClose, onAddToSetlist }: Props) {
   const headingId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const reel = useRef<HTMLDivElement>(null);
@@ -165,6 +167,15 @@ export function RandomSlot({ target, onDecide, onRetry, onClose }: Props) {
                 <button type="button" className={styles.secondary} onClick={onRetry}>
                   もう一回
                 </button>
+                {onAddToSetlist && (
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    onClick={() => onAddToSetlist(shown)}
+                  >
+                    セットリストに追加
+                  </button>
+                )}
                 <button
                   type="button"
                   className={styles.primary}
