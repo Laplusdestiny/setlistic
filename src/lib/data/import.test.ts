@@ -130,4 +130,57 @@ describe("parseImport: タグ・グループ・項目・設定", () => {
     });
     expect(ok({ ...base, settings: { list_sort: "drop table" } }).payload.settings).toEqual({});
   });
+  it("セットリスト：名前と曲を整形し、壊れたセットリストは警告を出して除く", () => {
+    const r = ok({
+      ...base,
+      setlists: [
+        {
+          name: " 週末ヒトカラ ",
+          memo: " 声出し ",
+          planned_date: "2026-12-20",
+          archived_at: "2026-12-21T00:00:00Z",
+          created_at: "2026-12-18T00:00:00Z",
+          items: [
+            { apple_track_id: 123, title: " 夜に駆ける ", artist: "YOASOBI", sung: true },
+            { apple_track_id: -1, title: "手入力", artist: "A", sung: false },
+            { title: "曲名だけ" },
+            null,
+          ],
+        },
+        {
+          name: "最小限",
+          memo: "  ",
+          planned_date: "invalid",
+          archived_at: "not-a-date",
+          created_at: "not-a-date",
+        },
+        { name: "  " },
+        null,
+      ],
+    });
+    expect(r.payload.setlists).toEqual([
+      {
+        name: "週末ヒトカラ",
+        memo: "声出し",
+        planned_date: "2026-12-20",
+        archived_at: "2026-12-21T00:00:00.000Z",
+        created_at: "2026-12-18T00:00:00.000Z",
+        items: [
+          { apple_track_id: 123, title: "夜に駆ける", artist: "YOASOBI", sung: true },
+          { apple_track_id: null, title: "手入力", artist: "A", sung: false },
+        ],
+      },
+      {
+        name: "最小限",
+        memo: null,
+        planned_date: null,
+        archived_at: null,
+        created_at: null,
+        items: [],
+      },
+    ]);
+    expect(r.warnings).toEqual(["セットリスト2件は形式が正しくないため取り込みません"]);
+    const tooMany = Array.from({ length: IMPORT_LIMITS.setlists + 1 }, () => ({ name: "x" }));
+    expect(parseImport({ ...base, setlists: tooMany }).ok).toBe(false);
+  });
 });

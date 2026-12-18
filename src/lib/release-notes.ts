@@ -26,6 +26,20 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.18.0",
+    date: "2026-12-19",
+    changes: [
+      {
+        kind: "feature",
+        text: "歌う順番をまとめて管理できる「セットリスト」を追加しました。曲の追加やドラッグ・↑↓ボタンでの並べ替え、歌いやすさの流れの確認、歌い済みチェックと「今日歌った！」の連動、複製・アーカイブ、データの書き出し・取り込みに対応しています",
+      },
+      {
+        kind: "change",
+        text: "ホームの全曲一覧の呼び名を「レパートリー」に改め、スマホの下部タブバーからセットリストを直接開けるようにしました",
+      },
+    ],
+  },
+  {
     version: "0.17.1",
     date: "2026-12-13",
     changes: [

@@ -25,6 +25,8 @@ const USER_TABLES = [
   "song_field_values",
   "sing_logs",
   "saved_searches",
+  "setlists",
+  "setlist_items",
   "user_settings",
 ] as const;
 
@@ -1620,6 +1622,166 @@ describe.skipIf(!url)("RLS・招待制フック・初期データ（実DB）", (
     });
   });
 
+  describe("セットリスト（CRUD・並べ替え・歌唱連動・RLS・エクスポート）", () => {
+    const S1 = "e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e1e1";
+    const S2 = "e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e2e2";
+    const S3 = "e3e3e3e3-e3e3-4e3e-8e3e-e3e3e3e3e3e3";
+    const j = (v: unknown) => sql.json(v as never);
+    let song1: string;
+    let song2: string;
+    let song3: string;
+    let songOther: string;
+    let setlist1: string;
+
+    beforeAll(async () => {
+      await sql`insert into auth.users (id, aud, role, email) values
+        (${S1}, 'authenticated', 'authenticated', 's1@test.invalid'),
+        (${S2}, 'authenticated', 'authenticated', 's2@test.invalid'),
+        (${S3}, 'authenticated', 'authenticated', 's3@test.invalid')`;
+      const [r1] =
+        await sql`insert into songs (user_id, apple_track_id, title, artist, song_key) values (${S1}, 9001, '1曲目', '歌手A', 0) returning id`;
+      const [r2] =
+        await sql`insert into songs (user_id, title, artist, song_key) values (${S1}, '2曲目', '歌手B', 2) returning id`;
+      const [r3] =
+        await sql`insert into songs (user_id, title, artist, song_key) values (${S1}, '3曲目', '歌手C', -1) returning id`;
+      const [ro] =
+        await sql`insert into songs (user_id, title, artist) values (${S2}, '他人の曲', '他人') returning id`;
+      song1 = r1.id;
+      song2 = r2.id;
+      song3 = r3.id;
+      songOther = ro.id;
+      await sql`insert into sing_logs (user_id, song_id, sung_at, ease) values
+        (${S1}, ${song1}, '2026-10-01', 1),
+        (${S1}, ${song2}, '2026-10-02', 4)`;
+    });
+
+    it("create_setlist で初期曲つきで作成し、list_setlists・get_setlist_items で取得できる", async () => {
+      setlist1 = await asCommit(S1, async (tx) => {
+        const [r] =
+          await tx`select create_setlist('週末のヒトカラ', '声出しから', '2026-12-20', ${[song1, song2, song1]}::uuid[]) as id`;
+        return r.id as string;
+      });
+      await as(S1, async (tx) => {
+        const lists = await tx`select * from list_setlists(false)`;
+        expect(lists).toHaveLength(1);
+        expect(lists[0]).toMatchObject({
+          id: setlist1,
+          name: "週末のヒトカラ",
+          memo: "声出しから",
+          item_count: 2,
+          sung_count: 0,
+        });
+        const items = await tx`select * from get_setlist_items(${setlist1})`;
+        expect(items.map((x) => ({ title: x.title, pos: x.position, ease: x.last_ease }))).toEqual([
+          { title: "1曲目", pos: 0, ease: 1 },
+          { title: "2曲目", pos: 1, ease: 4 },
+        ]);
+      });
+    });
+
+    it("add_setlist_items・reorder_setlist_items・remove_setlist_item が正しく動く", async () => {
+      await as(S1, async (tx) => {
+        const [added] =
+          await tx`select add_setlist_items(${setlist1}, ${[song2, song3]}::uuid[]) as n`;
+        expect(added.n).toBe(1); // song2 は重複で無視、song3 のみ追加
+        const before = await tx`select item_id, title from get_setlist_items(${setlist1})`;
+        expect(before.map((x) => x.title)).toEqual(["1曲目", "2曲目", "3曲目"]);
+
+        await tx`select reorder_setlist_items(${setlist1}, ${[before[2].item_id, before[0].item_id, before[1].item_id]}::uuid[])`;
+        const reordered =
+          await tx`select item_id, title, position from get_setlist_items(${setlist1})`;
+        expect(reordered.map((x) => [x.title, x.position])).toEqual([
+          ["3曲目", 0],
+          ["1曲目", 1],
+          ["2曲目", 2],
+        ]);
+
+        await tx`select remove_setlist_item(${setlist1}, ${reordered[1].item_id})`;
+        const after = await tx`select title, position from get_setlist_items(${setlist1})`;
+        expect(after.map((x) => [x.title, x.position])).toEqual([
+          ["3曲目", 0],
+          ["2曲目", 1],
+        ]);
+      });
+    });
+
+    it("record_setlist_sing で歌唱記録と歌い済みチェックが連動し、reset_setlist_sung で外せる", async () => {
+      await as(S1, async (tx) => {
+        const [first] = await tx`select item_id from get_setlist_items(${setlist1}) limit 1`;
+        await tx`select record_setlist_sing(${setlist1}, ${first.item_id}, '2026-12-18', 2::smallint, 'よかった')`;
+        const items =
+          await tx`select sung, last_ease, sung_count from get_setlist_items(${setlist1})`;
+        expect(items[0]).toMatchObject({ sung: true, last_ease: 2 });
+        const [list] = await tx`select sung_count from list_setlists(false)`;
+        expect(list.sung_count).toBe(1);
+
+        await tx`select reset_setlist_sung(${setlist1})`;
+        const [after] = await tx`select sung_count from list_setlists(false)`;
+        expect(after.sung_count).toBe(0);
+      });
+    });
+
+    it("duplicate_setlist で曲順を保ったまま未歌唱のコピーを作る", async () => {
+      await as(S1, async (tx) => {
+        const [first] = await tx`select item_id from get_setlist_items(${setlist1}) limit 1`;
+        await tx`select set_setlist_item_sung(${setlist1}, ${first.item_id}, true)`;
+        const [dup] = await tx`select duplicate_setlist(${setlist1}, '次回用', '2026-12-28') as id`;
+        const items = await tx`select title, sung from get_setlist_items(${dup.id})`;
+        expect(items).toEqual([
+          { title: "1曲目", sung: false },
+          { title: "2曲目", sung: false },
+        ]);
+      });
+    });
+
+    it("他人のセットリストや曲は閲覧・変更・紐づけできず、anon は実行できない", async () => {
+      await as(S2, async (tx) => {
+        expect(await tx`select * from list_setlists(null)`).toEqual([]);
+        expect(await tx`select * from get_setlist_items(${setlist1})`).toEqual([]);
+        await expect(
+          tx`select add_setlist_items(${setlist1}, ${[songOther]}::uuid[])`,
+        ).rejects.toMatchObject({ code: "P0002" });
+      });
+      await as(S1, async (tx) => {
+        // 他人の曲を自分のセットリストに入れようとすると RLS (42501) で拒否
+        await rejects(tx`select add_setlist_items(${setlist1}, ${[songOther]}::uuid[])`);
+      });
+      await as(null, (tx) => rejects(tx`select * from list_setlists(false)`));
+      await as(null, (tx) => rejects(tx`select create_setlist('x')`));
+    });
+
+    it("export_data / import_data でセットリストと曲順が別アカウントへ復元でき、再インポートで重複しない", async () => {
+      const exported = await as(S1, async (tx) => (await tx`select export_data() as d`)[0].d);
+      expect(exported.setlists).toHaveLength(1);
+      expect(exported.setlists[0].items.map((x: { title: string }) => x.title)).toEqual([
+        "1曲目",
+        "2曲目",
+      ]);
+
+      const r1 = await asCommit(
+        S3,
+        async (tx) => (await tx`select import_data(${j(exported)}) as r`)[0].r,
+      );
+      expect(r1).toMatchObject({ songs_added: 3, setlists_added: 1 });
+      const lists = await as(S3, async (tx) => await tx`select * from list_setlists(null)`);
+      expect(lists).toHaveLength(1);
+      const items = await as(
+        S3,
+        async (tx) => await tx`select title, position from get_setlist_items(${lists[0].id})`,
+      );
+      expect(items).toEqual([
+        { title: "1曲目", position: 0 },
+        { title: "2曲目", position: 1 },
+      ]);
+
+      const r2 = await asCommit(
+        S3,
+        async (tx) => (await tx`select import_data(${j(exported)}) as r`)[0].r,
+      );
+      expect(r2).toMatchObject({ setlists_added: 0 });
+    });
+  });
+
   it("health_ping は未ログイン(anon)でも呼べて、時刻だけを返す", async () => {
     await as(null, async (tx) => {
       const [r] = await tx`select health_ping() as t`;
@@ -1640,6 +1802,8 @@ describe.skipIf(!url)("RLS・招待制フック・初期データ（実DB）", (
     await sql`insert into song_tags (song_id, tag_id, user_id) values (${s.id}, ${t.id}, ${C})`;
     await sql`insert into sing_logs (user_id, song_id) values (${C}, ${s.id})`;
     await sql`insert into saved_searches (user_id, name, conditions) values (${C}, 'q', '{}')`;
+    const [sl] = await sql`insert into setlists (user_id, name) values (${C}, 'sl') returning id`;
+    await sql`insert into setlist_items (setlist_id, song_id, user_id, position) values (${sl.id}, ${s.id}, ${C}, 0)`;
 
     await sql`delete from auth.users where id = ${C}`;
 

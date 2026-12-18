@@ -120,6 +120,20 @@
       "when": 1795869476725,
       "tag": "0016_sing_stats_range",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797605578059,
+      "tag": "0017_setlists",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797605581813,
+      "tag": "0018_setlist_functions",
+      "breakpoints": true
     }
   ]
 }
