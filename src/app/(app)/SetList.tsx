@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { formatFieldValue, visibleFields, type CustomField } from "@/lib/custom-fields";
+import { AddToSetlistDialog } from "@/components/AddToSetlistDialog";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ConditionsForm } from "@/components/ConditionsForm";
 import { SaveSearchForm } from "@/components/SaveSearchForm";
@@ -166,6 +167,10 @@ export function SetList({
 
   // ランダム：当選曲を先に決めてから演出のダイアログを開く
   const [draw, setDraw] = useState<SlotResult | null>(null);
+  const [setlistTarget, setSetlistTarget] = useState<{
+    songs: SongRow[];
+    allowRandomPick: boolean;
+  } | null>(null);
   function random() {
     // 今日歌った曲は選ばない（全部歌っていたら、ダイアログでそう知らせる。Issue #67）
     const d = drawSlot(songs, today);
@@ -385,9 +390,20 @@ export function SetList({
         >
           <div className={styles.cardHead}>
             <h2 id="setlist-h">SET LIST</h2>
-            <span>
-              {songs.length}曲 ・ {SORT_LABELS[sort]}
-            </span>
+            <div className={styles.cardHeadRight}>
+              <span>
+                {songs.length}曲 ・ {SORT_LABELS[sort]}
+              </span>
+              {songs.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.cardAction}
+                  onClick={() => setSetlistTarget({ songs, allowRandomPick: true })}
+                >
+                  セットリストにする
+                </button>
+              )}
+            </div>
           </div>
 
           {total === 0 ? (
@@ -472,7 +488,24 @@ export function SetList({
         </aside>
       </div>
 
-      <RandomSlot target={draw} onDecide={decide} onRetry={random} onClose={() => setDraw(null)} />
+      <RandomSlot
+        target={draw}
+        onDecide={decide}
+        onRetry={random}
+        onClose={() => setDraw(null)}
+        onAddToSetlist={(s) => {
+          setDraw(null);
+          setSetlistTarget({ songs: [s], allowRandomPick: false });
+        }}
+      />
+
+      <AddToSetlistDialog
+        open={setlistTarget !== null}
+        songs={setlistTarget?.songs ?? []}
+        today={today}
+        allowRandomPick={setlistTarget?.allowRandomPick}
+        onClose={() => setSetlistTarget(null)}
+      />
 
       <HomeTabBar />
     </div>

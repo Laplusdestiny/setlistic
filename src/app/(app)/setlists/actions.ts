@@ -1,6 +1,9 @@
 "use server";
 
 import { isValidDate, todayJst } from "@/lib/format";
+import { listSetlists } from "@/lib/setlists/queries";
+import { sortSetlists } from "@/lib/setlists/sort";
+import type { SetlistSummary } from "@/lib/setlists/types";
 import { SETLIST_NAME_MAX, validateSetlistInput, validateUuidList } from "@/lib/setlists/validate";
 import { toSingLogPayload } from "@/lib/songs/sing-log";
 import { UUID_PATTERN } from "@/lib/songs/validate";
@@ -11,6 +14,19 @@ const FAIL: Fail = { status: "error", message: "保存できませんでした�
 const NOT_FOUND: Fail = { status: "error", message: "セットリストが見つかりません。" };
 
 const isUuid = (v: unknown): v is string => typeof v === "string" && UUID_PATTERN.test(v);
+
+/** 追加ダイアログ用：利用中のセットリスト一覧を、一覧画面と同じ予定日の近い順で取得する */
+export async function listActiveSetlistsAction(): Promise<
+  { status: "ok"; setlists: SetlistSummary[] } | Fail
+> {
+  const { supabase } = await requireUser();
+  try {
+    const setlists = await listSetlists(supabase, false);
+    return { status: "ok", setlists: sortSetlists(setlists, "planned", todayJst()) };
+  } catch {
+    return { status: "error", message: "セットリストの読み込みに失敗しました。" };
+  }
+}
 
 export async function createSetlistAction(
   raw: unknown,

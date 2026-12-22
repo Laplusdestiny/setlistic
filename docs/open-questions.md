@@ -62,7 +62,7 @@
   - 置き場所：既存の Next.js アプリ内の Route Handler（`src/app/api/mcp/route.ts` → `/api/mcp`）。`mcp-handler` v2 ＋ `@modelcontextprotocol/server` v2 で Streamable HTTP を提供
   - 認証：Supabase Auth の OAuth 2.1 サーバー＋動的クライアント登録。保護リソースメタデータは `/.well-known/oauth-protected-resource`、同意画面は Setlistic 側の `/oauth/consent`。Bearer トークンで作った Supabase クライアントで RLS を効かせ、サービスロールキーは使わない
   - 接続元：MCP 対応アプリなら何でも接続可。同意画面でアプリ名と戻り先ホスト名を表示して本人が判断する
-  - 提供ツール（8 個）：`search_songs`・`get_song`・`list_tags`・`list_saved_searches`・`random_songs`（今日歌った曲を除く）・`add_song_from_url`（要確認の外部曲は自動登録せず候補を返す）・`update_song_tags`・`record_sing`。削除・アカウント操作は出さず、結果に `artwork_url` を含めない
+  - 提供ツール（13 個）：`search_songs`・`get_song`・`list_tags`・`list_saved_searches`・`random_songs`（今日歌った曲を除く）・`add_song_from_url`（要確認の外部曲は自動登録せず候補を返す）・`update_song_tags`・`record_sing`・`list_setlists`・`get_setlist`・`create_setlist`・`add_songs_to_setlist`・`reorder_setlist`。削除・アカウント操作は出さず、結果に `artwork_url` を含めない
   - 後回しにした機能：#70（キー・メモの編集ツール）
 - **接続しているアプリの一覧と解除（Issue #71、2026-12-13）**：
   - 設定画面（`/settings#apps`）に「接続しているアプリ」を置き、`supabase.auth.oauth.listGrants()` で許可済みのアプリ（アプリ名・ホスト・許可日）を一覧表示する。取得に失敗したときは設定画面全体を落とさずエラー表示にとどめる
@@ -76,6 +76,7 @@
   - 歌い済みチェックと歌唱記録の連動：チェックボックスで進捗管理しつつ、セットリスト画面の「今日歌った！」を押すと歌唱記録を登録し自動で `sung = true` にする（まとめてチェック解除も可能）。「練習中」「歌いたい」タグの「歌える」付け替え提案にも対応
   - 一覧の並び（2026-12-22）：既定は予定日順（今日以降を近い順 → 過ぎた予定を新しい順 → 予定日なし。同じなら最近作った順）。並び替えで最近作った順・名前順も選べる。選んだ順は保存しない。並べるのはアプリ側（`src/lib/setlists/sort.ts`）
   - 並べ替え：タグ管理と同じく Pointer Events によるドラッグ（スマホは長押し移動）＋ ↑↓ ボタン
+  - 曲をまとめて追加（2026-12-22）：セットリスト一覧の「曲をまとめて追加」から `/setlists/add` を開く。画面はタグの一括変更（`/bulk`）と共通（`BulkEditScreen` の `purpose="setlist"`）で、タグの編集欄は出さず、戻る先はセットリスト。`/bulk` 側の「セットリストに追加」も残す。どちらも、別の画面へ移ったら選択・絞り込みを初期状態に戻す（Activity で state が残るため）
   - 2段階で開発：Phase 1（基盤・基本体験・歌いやすさの流れ・予定日/アーカイブ・エクスポート/インポート）、Phase 2（曲詳細・検索結果・一括編集・ランダム選曲からの追加導線＋MCP ツール）
 
 ## モックアップにない画面（実装時にデザインを起こす）

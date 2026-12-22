@@ -152,7 +152,6 @@ beforeEach(() => {
 
 describe("SetlistDetailScreen: 基本操作・流れ表示", () => {
   it("曲順・キー・歌いやすさの流れ（全レベル・未記録）を表示し、↑↓並び替え・外す・チェック・曲リンク遷移ができる", async () => {
-    const user = userEvent.setup();
     const items = [
       mkItem({ itemId: "i1", position: 0, songId: "s1", title: "夜に駆ける", lastEase: 1 }),
       mkItem({

@@ -18,6 +18,7 @@ import { supportedServicesText } from "@/lib/songs/services";
 import type { SingState, SongRow } from "@/lib/songs/queries";
 import { planSingable, SINGABLE_TAG, type SingablePlan } from "@/lib/tags/singable";
 import type { GroupOption, NewTag, TagOption } from "@/lib/tags/types";
+import { AddToSetlistDialog } from "./AddToSetlistDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FieldInputs } from "./FieldInputs";
 import { KeyStepper } from "./KeyStepper";
@@ -62,6 +63,7 @@ export function SongDetail({
   const [sing, setSing] = useState(initialSing);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [setlistOpen, setSetlistOpen] = useState(false);
 
   // 記録したあと、練習中・歌いたいの曲なら「歌える」に付け替えるかを聞く（Issue #65）
   const [promote, setPromote] = useState<SingablePlan | null>(null);
@@ -487,6 +489,9 @@ export function SongDetail({
         <button type="button" className={styles.secondary} onClick={startEdit}>
           編集
         </button>
+        <button type="button" className={styles.secondary} onClick={() => setSetlistOpen(true)}>
+          セットリストに追加
+        </button>
         {textLink && (
           <a
             className={styles.secondary}
@@ -530,6 +535,13 @@ export function SongDetail({
       <button type="button" className={styles.danger} onClick={() => setConfirmOpen(true)}>
         この曲を削除
       </button>
+
+      <AddToSetlistDialog
+        open={setlistOpen}
+        songs={[{ id: song.id, lastSungAt: sing.lastSungAt }]}
+        today={today}
+        onClose={() => setSetlistOpen(false)}
+      />
 
       <ConfirmDialog
         open={confirmOpen}

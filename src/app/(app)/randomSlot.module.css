@@ -112,11 +112,18 @@
 
 .buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .buttons > * {
   flex: 1;
+  white-space: nowrap;
+}
+
+/* 「セットリストに追加」は次の段に横いっぱいで置く（3つ並べるとスマホで文字の途中で改行される） */
+.buttons > .wideButton {
+  flex: 1 0 100%;
 }
 
 .primary,

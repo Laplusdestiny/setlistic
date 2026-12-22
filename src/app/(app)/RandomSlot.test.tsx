@@ -23,7 +23,12 @@ const song = (id: string, title: string, lastSungAt: string | null = null): Song
 const songs = [song("s1", "夜に駆ける"), song("s2", "群青"), song("s3", "アイドル")];
 
 /** 親（SetList）と同じ使い方をする小さな入れ物 */
-function Harness(p: { onDecide?: (id: string) => void; rng?: () => number; list?: SongRow[] }) {
+function Harness(p: {
+  onDecide?: (id: string) => void;
+  onAddToSetlist?: (s: SongRow) => void;
+  rng?: () => number;
+  list?: SongRow[];
+}) {
   const [draw, setDraw] = useState<SlotResult | null>(null);
   const open = () => setDraw(drawSlot(p.list ?? songs, TODAY, p.rng));
   return (
@@ -39,6 +44,7 @@ function Harness(p: { onDecide?: (id: string) => void; rng?: () => number; list?
         }}
         onRetry={open}
         onClose={() => setDraw(null)}
+        onAddToSetlist={p.onAddToSetlist}
       />
     </>
   );
@@ -199,6 +205,15 @@ describe("RandomSlot", () => {
     fireEvent.click(screen.getByRole("button", { name: "これにする" }));
     expect(onDecide).toHaveBeenCalledWith("s2");
     expect(dialog()).not.toHaveAttribute("open");
+  });
+
+  it("onAddToSetlist を渡すと「セットリストに追加」で当選曲を通知する", () => {
+    const onAdd = vi.fn();
+    render(<Harness rng={() => 0.5} onAddToSetlist={onAdd} />);
+    fireEvent.click(screen.getByRole("button", { name: "開く" }));
+    finishAll();
+    fireEvent.click(screen.getByRole("button", { name: "セットリストに追加" }));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ id: "s2", title: "群青" }));
   });
 
   it("結果が出たあとは背景のタップ・Esc で閉じる。中身のタップでは閉じない", () => {

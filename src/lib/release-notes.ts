@@ -26,6 +26,20 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.19.0",
+    date: "2026-12-19",
+    changes: [
+      {
+        kind: "feature",
+        text: "曲の詳細画面・レパートリーの検索結果・ランダム選曲の結果・タグの一括変更画面・セットリスト一覧の「曲をまとめて追加」から、既存のセットリストへの追加や新しいセットリストの作成ができるようにしました（検索結果からランダムに指定曲数を選んで作ることもできます）",
+      },
+      {
+        kind: "feature",
+        text: "Claude などの AI アプリから、セットリストの一覧・詳細（歌いやすさの流れを含む）の確認、作成、曲の追加、曲順の並べ替えができるようにしました",
+      },
+    ],
+  },
+  {
     version: "0.18.0",
     date: "2026-12-19",
     changes: [

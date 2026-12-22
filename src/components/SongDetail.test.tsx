@@ -8,6 +8,11 @@ import type { SingState, SongRow } from "@/lib/songs/queries";
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/app/(app)/bulk/actions", () => ({ bulkEditTagsAction: vi.fn() }));
+vi.mock("@/app/(app)/setlists/actions", () => ({
+  listActiveSetlistsAction: vi.fn(async () => ({ status: "ok", setlists: [] })),
+  addSetlistItemsAction: vi.fn(async () => ({ status: "ok", added: 1 })),
+  createSetlistAction: vi.fn(async () => ({ status: "ok", id: "sl-1" })),
+}));
 vi.mock("@/app/(app)/songs/actions", () => ({
   deleteSingLogAction: vi.fn(),
   deleteSongAction: vi.fn(),
@@ -483,5 +488,13 @@ describe("SongDetail: 削除", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("削除できませんでした");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it("「セットリストに追加」ボタンで追加ダイアログを開閉できる", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "セットリストに追加" }));
+    const dlg = await screen.findByRole("dialog", { name: "セットリストに追加" });
+    await userEvent.click(within(dlg).getByRole("button", { name: "閉じる" }));
+    expect(screen.queryByRole("dialog", { name: "セットリストに追加" })).toBeNull();
   });
 });

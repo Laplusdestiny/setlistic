@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState, useTransition } from "react";
+import { useId, useLayoutEffect, useMemo, useState, useTransition } from "react";
+import { AddToSetlistDialog } from "@/components/AddToSetlistDialog";
 import { TagPicker } from "@/components/TagPicker";
+import { SETLIST_ITEMS_MAX } from "@/lib/setlists/validate";
 import { BULK_MAX_SONGS } from "@/lib/songs/bulk-tags";
 import { normalizeSearchText } from "@/lib/search/conditions";
 import type { GroupOption, NewTag, TagOption } from "@/lib/tags/types";
@@ -12,6 +14,8 @@ import styles from "./bulk.module.css";
 
 type BulkSong = { id: string; title: string; artist: string; tags: { id: string; name: string }[] };
 type Props = {
+  /** 曲を選んで何をするか。setlist のときはタグの編集欄を出さず、セットリストへの追加だけにする */
+  purpose?: "tags" | "setlist";
   songs: BulkSong[];
   tags: (TagOption & { count: number })[];
   groups: GroupOption[];
@@ -24,8 +28,17 @@ const toggle = <T,>(xs: Set<T>, x: T): Set<T> => {
   return next;
 };
 
-/** 複数の曲に、タグをまとめて付ける・外す画面 */
-export function BulkEditScreen({ songs, tags, groups, preselectedIds }: Props) {
+/** 曲をまとめて選び、タグを付ける・外す（/bulk）、またはセットリストに追加する（/setlists/add）画面 */
+export function BulkEditScreen(props: Props) {
+  // cacheComponents では、別の画面へ移ってもこの画面は Activity で隠されるだけで state が残る。
+  // 開き直したときに前の選択が残らないよう、隠れるときに中身を作り直す
+  const [visit, setVisit] = useState(0);
+  useLayoutEffect(() => () => setVisit((v) => v + 1), []);
+  return <BulkEditBody key={visit} {...props} />;
+}
+
+function BulkEditBody({ purpose = "tags", songs, tags, groups, preselectedIds }: Props) {
+  const forSetlist = purpose === "setlist";
   const router = useRouter();
   const id = useId();
   const known = useMemo(() => new Set(songs.map((s) => s.id)), [songs]);
@@ -38,6 +51,7 @@ export function BulkEditScreen({ songs, tags, groups, preselectedIds }: Props) {
   const [newTags, setNewTags] = useState<NewTag[]>([]);
   const [remove, setRemove] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [setlistOpen, setSetlistOpen] = useState(false);
   const [pending, start] = useTransition();
 
   const needle = normalizeSearchText(q.trim());
@@ -67,7 +81,8 @@ export function BulkEditScreen({ songs, tags, groups, preselectedIds }: Props) {
 
   const tagName = (tid: string) => tags.find((t) => t.id === tid)?.name ?? "";
   const nothingToDo = add.size + newTags.length + remove.size === 0;
-  const tooMany = selected.size > BULK_MAX_SONGS;
+  const maxSongs = forSetlist ? SETLIST_ITEMS_MAX : BULK_MAX_SONGS;
+  const tooMany = selected.size > maxSongs;
 
   function selectAllVisible() {
     setSelected((prev) => {
@@ -105,7 +120,7 @@ export function BulkEditScreen({ songs, tags, groups, preselectedIds }: Props) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <Link href="/tags" className={styles.back} aria-label="戻る">
+        <Link href={forSetlist ? "/setlists" : "/tags"} className={styles.back} aria-label="戻る">
           <svg
             width="22"
             height="22"
@@ -119,10 +134,12 @@ export function BulkEditScreen({ songs, tags, groups, preselectedIds }: Props) {
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </Link>
-        <h1>タグの一括変更</h1>
+        <h1>{forSetlist ? "曲をまとめて追加" : "タグの一括変更"}</h1>
       </header>
       <p className={styles.lead}>
-        曲を選んで、タグをまとめて付けたり外したりできます。まとめて登録したときの付け忘れの手直しに。
+        {forSetlist
+          ? "レパートリーから曲を選んで、セットリストにまとめて追加できます。新しいセットリストも作れます。"
+          : "曲を選んで、タグをまとめて付けたり外したりできます。まとめて登録したときの付け忘れの手直しに。"}
       </p>
 
       <div className={styles.layout}>
@@ -204,51 +221,58 @@ export function BulkEditScreen({ songs, tags, groups, preselectedIds }: Props) {
           )}
         </section>
 
-        <aside className={styles.editor} aria-label="タグの変更">
-          <TagPicker
-            groups={groups}
-            tags={tags}
-            selectedIds={add}
-            newTags={newTags}
-            heading="付けるタグ"
-            onToggle={(t) => setAdd((p) => toggle(p, t))}
-            onSelect={(t) => setAdd((p) => new Set(p).add(t))}
-            onAddNew={(t) => setNewTags((p) => [...p, t])}
-            onRemoveNew={(name) => setNewTags((p) => p.filter((t) => t.name !== name))}
-          />
+        <aside
+          className={forSetlist ? `${styles.editor} ${styles.stickyBar}` : styles.editor}
+          aria-label={forSetlist ? "セットリストに追加" : "タグの変更"}
+        >
+          {!forSetlist && (
+            <>
+              <TagPicker
+                groups={groups}
+                tags={tags}
+                selectedIds={add}
+                newTags={newTags}
+                heading="付けるタグ"
+                onToggle={(t) => setAdd((p) => toggle(p, t))}
+                onSelect={(t) => setAdd((p) => new Set(p).add(t))}
+                onAddNew={(t) => setNewTags((p) => [...p, t])}
+                onRemoveNew={(name) => setNewTags((p) => p.filter((t) => t.name !== name))}
+              />
 
-          <section className={styles.removeBox} aria-labelledby={`${id}-rm`}>
-            <h2 id={`${id}-rm`}>外すタグ</h2>
-            {selected.size === 0 ? (
-              <p className={styles.hint}>曲を選ぶと、その曲に付いているタグが出ます。</p>
-            ) : removable.length === 0 ? (
-              <p className={styles.hint}>選んだ曲にはタグが付いていません。</p>
-            ) : (
-              <div className={styles.chips}>
-                {removable.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={styles.removeChip}
-                    aria-pressed={remove.has(t.id)}
-                    disabled={add.has(t.id)}
-                    onClick={() => setRemove((p) => toggle(p, t.id))}
-                  >
-                    #{t.name}
-                    <span>{t.n}曲</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
+              <section className={styles.removeBox} aria-labelledby={`${id}-rm`}>
+                <h2 id={`${id}-rm`}>外すタグ</h2>
+                {selected.size === 0 ? (
+                  <p className={styles.hint}>曲を選ぶと、その曲に付いているタグが出ます。</p>
+                ) : removable.length === 0 ? (
+                  <p className={styles.hint}>選んだ曲にはタグが付いていません。</p>
+                ) : (
+                  <div className={styles.chips}>
+                    {removable.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className={styles.removeChip}
+                        aria-pressed={remove.has(t.id)}
+                        disabled={add.has(t.id)}
+                        onClick={() => setRemove((p) => toggle(p, t.id))}
+                      >
+                        #{t.name}
+                        <span>{t.n}曲</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
 
-          {message && (
-            <p
-              role={message.kind === "error" ? "alert" : "status"}
-              className={message.kind === "error" ? styles.error : styles.ok}
-            >
-              {message.text}
-            </p>
+              {message && (
+                <p
+                  role={message.kind === "error" ? "alert" : "status"}
+                  className={message.kind === "error" ? styles.error : styles.ok}
+                >
+                  {message.text}
+                </p>
+              )}
+            </>
           )}
 
           <div className={styles.apply}>
@@ -269,23 +293,44 @@ export function BulkEditScreen({ songs, tags, groups, preselectedIds }: Props) {
               </p>
             )}
             {tooMany && (
-              <p className={styles.error}>一度に変更できるのは{BULK_MAX_SONGS}曲までです。</p>
+              <p className={styles.error}>
+                一度に{forSetlist ? "追加" : "変更"}できるのは{maxSongs}曲までです。
+              </p>
+            )}
+            {!forSetlist && (
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={pending || selected.size === 0 || nothingToDo || tooMany}
+                onClick={apply}
+              >
+                {pending
+                  ? "変更中…"
+                  : selected.size === 0
+                    ? "曲を選んでください"
+                    : `${selected.size}曲に適用`}
+              </button>
             )}
             <button
               type="button"
-              className={styles.primary}
-              disabled={pending || selected.size === 0 || nothingToDo || tooMany}
-              onClick={apply}
+              className={forSetlist ? styles.primary : styles.secondary}
+              disabled={pending || selected.size === 0 || tooMany}
+              onClick={() => setSetlistOpen(true)}
             >
-              {pending
-                ? "変更中…"
-                : selected.size === 0
+              {selected.size > 0
+                ? `選んだ ${selected.size} 曲をセットリストに追加`
+                : forSetlist
                   ? "曲を選んでください"
-                  : `${selected.size}曲に適用`}
+                  : "セットリストに追加"}
             </button>
           </div>
         </aside>
       </div>
+      <AddToSetlistDialog
+        open={setlistOpen}
+        songs={songs.filter((s) => selected.has(s.id)).map((s) => ({ id: s.id, lastSungAt: null }))}
+        onClose={() => setSetlistOpen(false)}
+      />
     </div>
   );
 }

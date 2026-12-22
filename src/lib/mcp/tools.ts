@@ -2,6 +2,16 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { todayJst } from "@/lib/format";
 import { describeConditions, normalizeConditions, pickRandom } from "@/lib/search/conditions";
+import { analyzeEaseFlow, easeLabel } from "@/lib/setlists/ease-flow";
+import { getSetlist, listSetlists } from "@/lib/setlists/queries";
+import { sortSetlists } from "@/lib/setlists/sort";
+import {
+  SETLIST_ITEMS_MAX,
+  SETLIST_MEMO_MAX,
+  SETLIST_NAME_MAX,
+  validateSetlistInput,
+  validateUuidList,
+} from "@/lib/setlists/validate";
 import { toBulkTagPayload } from "@/lib/songs/bulk-tags";
 import {
   getSingState,
@@ -185,6 +195,52 @@ export const recordSingInputSchema = z.object({
   sung_at: z.string().optional().describe("歌った日（YYYY-MM-DD）。省略すると日本時間の今日"),
   ease: z.number().int().min(1).max(5).optional().describe("歌いやすさ（1〜5、任意）"),
   note: z.string().max(200).optional().describe("歌唱メモ（200文字まで、任意）"),
+});
+
+export const listSetlistsInputSchema = z.object({
+  status: z
+    .enum(["active", "archived", "all"])
+    .optional()
+    .describe(
+      "取得対象。active（利用中のみ・既定）/ archived（アーカイブ済みのみ）/ all（すべて）",
+    ),
+});
+
+export const getSetlistInputSchema = z.object({
+  setlist_id: z.string().describe("セットリストの ID（UUID）"),
+});
+
+export const createSetlistInputSchema = z.object({
+  name: z
+    .string()
+    .min(1)
+    .max(SETLIST_NAME_MAX)
+    .describe("セットリスト名（例：「来週のヒトカラ」）"),
+  memo: z.string().max(SETLIST_MEMO_MAX).optional().describe("メモ（任意）"),
+  planned_date: z.string().optional().describe("予定日・実施日（YYYY-MM-DD、任意）"),
+  song_ids: z
+    .array(z.string())
+    .max(SETLIST_ITEMS_MAX)
+    .optional()
+    .describe("最初に入れる曲 ID（UUID）の配列（指定した順に入る、任意）"),
+});
+
+export const addSongsToSetlistInputSchema = z.object({
+  setlist_id: z.string().describe("セットリストの ID（UUID）"),
+  song_ids: z
+    .array(z.string())
+    .min(1)
+    .max(SETLIST_ITEMS_MAX)
+    .describe("末尾に追加する曲 ID（UUID）の配列"),
+});
+
+export const reorderSetlistInputSchema = z.object({
+  setlist_id: z.string().describe("セットリストの ID（UUID）"),
+  item_ids: z
+    .array(z.string())
+    .min(1)
+    .max(SETLIST_ITEMS_MAX)
+    .describe("新しい順番の item_id（get_setlist で取得できる UUID）配列"),
 });
 
 // ───────── 各ツールの本体 ─────────
@@ -601,6 +657,171 @@ export async function runRecordSing(
   );
 }
 
+export async function runListSetlists(
+  ctx: McpToolContext,
+  input: z.infer<typeof listSetlistsInputSchema>,
+): Promise<McpToolResult> {
+  const archived = input.status === "archived" ? true : input.status === "all" ? null : false;
+  const rows = sortSetlists(
+    await listSetlists(ctx.supabase, archived),
+    "planned",
+    ctx.today ?? todayJst(),
+  );
+  const label =
+    input.status === "archived"
+      ? "アーカイブ済みのセットリスト"
+      : input.status === "all"
+        ? "すべてのセットリスト"
+        : "利用中のセットリスト";
+  return okResult(`${label}は ${rows.length} 件あります。`, {
+    count: rows.length,
+    setlists: rows.map((sl) => ({
+      id: sl.id,
+      name: sl.name,
+      memo: sl.memo,
+      planned_date: sl.plannedDate,
+      archived_at: sl.archivedAt,
+      item_count: sl.itemCount,
+      sung_count: sl.sungCount,
+      updated_at: sl.updatedAt,
+    })),
+  });
+}
+
+export async function runGetSetlist(
+  ctx: McpToolContext,
+  input: z.infer<typeof getSetlistInputSchema>,
+): Promise<McpToolResult> {
+  if (!UUID_PATTERN.test(input.setlist_id)) {
+    return errorResult("セットリスト ID の形式が正しくありません。UUID を指定してください。");
+  }
+  const detail = await getSetlist(ctx.supabase, input.setlist_id);
+  if (!detail) {
+    return errorResult("指定されたセットリストが見つかりませんでした。");
+  }
+  const flow = analyzeEaseFlow(detail.items);
+  return okResult(
+    `セットリスト「${detail.name}」（${detail.itemCount} 曲・歌い済み ${detail.sungCount} 曲）。${flow.message}`,
+    {
+      id: detail.id,
+      name: detail.name,
+      memo: detail.memo,
+      planned_date: detail.plannedDate,
+      archived_at: detail.archivedAt,
+      item_count: detail.itemCount,
+      sung_count: detail.sungCount,
+      ease_flow: {
+        trend: flow.trend,
+        recorded_count: flow.recordedCount,
+        total_count: flow.totalCount,
+        message: flow.message,
+        opener_hint: flow.openerHint,
+      },
+      items: detail.items.map((it, idx) => ({
+        order: idx + 1,
+        item_id: it.itemId,
+        song_id: it.songId,
+        title: it.title,
+        artist: it.artist,
+        song_key: it.songKey,
+        last_ease: it.lastEase,
+        last_ease_label: easeLabel(it.lastEase),
+        sung: it.sung,
+        tags: it.tags.map((t) => t.name),
+      })),
+    },
+  );
+}
+
+export async function runCreateSetlist(
+  ctx: McpToolContext,
+  input: z.infer<typeof createSetlistInputSchema>,
+): Promise<McpToolResult> {
+  const parsed = validateSetlistInput({
+    name: input.name,
+    memo: input.memo,
+    plannedDate: input.planned_date,
+  });
+  if (!parsed.ok) return errorResult(parsed.error);
+
+  let songIds: string[] = [];
+  if (input.song_ids !== undefined) {
+    const ids = validateUuidList(input.song_ids);
+    if (!ids.ok) return errorResult(ids.error);
+    songIds = ids.value;
+  }
+
+  const { data, error } = await ctx.supabase.rpc("create_setlist", {
+    p_name: parsed.value.name,
+    p_memo: parsed.value.memo,
+    p_planned_date: parsed.value.plannedDate,
+    p_song_ids: songIds,
+  });
+  if (error || typeof data !== "string") {
+    return errorResult("セットリストを作成できませんでした。指定した曲 ID を確認してください。");
+  }
+  return okResult(`セットリスト「${parsed.value.name}」を作成しました（${songIds.length} 曲）。`, {
+    id: data,
+    name: parsed.value.name,
+    planned_date: parsed.value.plannedDate,
+    memo: parsed.value.memo,
+    item_count: songIds.length,
+  });
+}
+
+export async function runAddSongsToSetlist(
+  ctx: McpToolContext,
+  input: z.infer<typeof addSongsToSetlistInputSchema>,
+): Promise<McpToolResult> {
+  if (!UUID_PATTERN.test(input.setlist_id)) {
+    return errorResult("セットリスト ID の形式が正しくありません。UUID を指定してください。");
+  }
+  const ids = validateUuidList(input.song_ids);
+  if (!ids.ok) return errorResult(ids.error);
+
+  const { data, error } = await ctx.supabase.rpc("add_setlist_items", {
+    p_setlist_id: input.setlist_id,
+    p_song_ids: ids.value,
+  });
+  if (error) {
+    return error.code === "P0002"
+      ? errorResult("指定されたセットリストが見つかりませんでした。")
+      : errorResult("曲を追加できませんでした。指定した曲 ID を確認してください。");
+  }
+  const added = typeof data === "number" ? data : 0;
+  return okResult(
+    added > 0
+      ? `セットリストに ${added} 曲を追加しました。`
+      : "指定された曲はすでにセットリストに入っていました。",
+    { setlist_id: input.setlist_id, added },
+  );
+}
+
+export async function runReorderSetlist(
+  ctx: McpToolContext,
+  input: z.infer<typeof reorderSetlistInputSchema>,
+): Promise<McpToolResult> {
+  if (!UUID_PATTERN.test(input.setlist_id)) {
+    return errorResult("セットリスト ID の形式が正しくありません。UUID を指定してください。");
+  }
+  const ids = validateUuidList(input.item_ids);
+  if (!ids.ok) return errorResult(ids.error);
+
+  const { error } = await ctx.supabase.rpc("reorder_setlist_items", {
+    p_setlist_id: input.setlist_id,
+    p_item_ids: ids.value,
+  });
+  if (error) {
+    return error.code === "P0002"
+      ? errorResult("指定されたセットリストが見つかりませんでした。")
+      : errorResult("曲順を並べ替えられませんでした。もう一度お試しください。");
+  }
+  return okResult("セットリストの曲順を更新しました。", {
+    setlist_id: input.setlist_id,
+    item_ids: ids.value,
+  });
+}
+
 // ───────── MCP サーバーへの登録 ─────────
 
 function authFromCtx(ctx: {
@@ -624,7 +845,7 @@ function withAuth<T>(fn: (ctx: McpToolContext, input: T) => Promise<McpToolResul
   };
 }
 
-/** Setlistic の 8 個のツールを MCP サーバーに登録する（削除・アカウント操作は提供しない） */
+/** Setlistic の 13 個のツールを MCP サーバーに登録する（削除・アカウント操作は提供しない） */
 export function registerSetlisticTools(server: McpServer) {
   server.registerTool(
     "search_songs",
@@ -712,5 +933,60 @@ export function registerSetlisticTools(server: McpServer) {
       inputSchema: recordSingInputSchema,
     },
     withAuth(runRecordSing),
+  );
+
+  server.registerTool(
+    "list_setlists",
+    {
+      title: "セットリスト一覧を見る",
+      description:
+        "自分のセットリスト一覧（名前・予定日・曲数・歌い済み数）を取得します。削除はできません。",
+      inputSchema: listSetlistsInputSchema,
+    },
+    withAuth(runListSetlists),
+  );
+
+  server.registerTool(
+    "get_setlist",
+    {
+      title: "セットリストの詳細を見る",
+      description:
+        "セットリスト ID（UUID）を指定して、曲順・キー・直近の歌いやすさ・歌い済み状態・歌いやすさの流れ（推移）を取得します。",
+      inputSchema: getSetlistInputSchema,
+    },
+    withAuth(runGetSetlist),
+  );
+
+  server.registerTool(
+    "create_setlist",
+    {
+      title: "セットリストを作成する",
+      description:
+        "新しいセットリストを作成します。song_ids を渡すと、指定した順番で曲を登録した状態で作成します。",
+      inputSchema: createSetlistInputSchema,
+    },
+    withAuth(runCreateSetlist),
+  );
+
+  server.registerTool(
+    "add_songs_to_setlist",
+    {
+      title: "セットリストに曲を追加する",
+      description:
+        "既存のセットリストの末尾に、指定した曲 ID（UUID）の配列を追加します。すでに入っている曲は無視されます。",
+      inputSchema: addSongsToSetlistInputSchema,
+    },
+    withAuth(runAddSongsToSetlist),
+  );
+
+  server.registerTool(
+    "reorder_setlist",
+    {
+      title: "セットリストの曲順を並べ替える",
+      description:
+        "get_setlist で取得できる item_id の配列を指定して、セットリスト内の曲順を並べ替えます。",
+      inputSchema: reorderSetlistInputSchema,
+    },
+    withAuth(runReorderSetlist),
   );
 }

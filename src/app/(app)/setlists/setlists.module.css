@@ -25,6 +25,11 @@
   flex: 1;
 }
 
+/* 見出しを縮めて改行させず、収まらない幅ではボタンを次の行に回す */
+.keepTitle {
+  flex: 1 0 auto;
+}
+
 .header h1 {
   margin: 0;
   font-size: 22px;
@@ -101,10 +106,12 @@
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
 }
 
 .secondaryBtn:hover:not(:disabled) {
   background: var(--color-selected-row);
+  color: var(--color-ink);
 }
 
 .secondaryBtn:disabled {
