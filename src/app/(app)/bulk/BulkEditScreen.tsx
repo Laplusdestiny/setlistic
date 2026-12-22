@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState, useTransition } from "react";
+import { useId, useLayoutEffect, useMemo, useState, useTransition } from "react";
 import { AddToSetlistDialog } from "@/components/AddToSetlistDialog";
 import { TagPicker } from "@/components/TagPicker";
 import { SETLIST_ITEMS_MAX } from "@/lib/setlists/validate";
@@ -29,7 +29,15 @@ const toggle = <T,>(xs: Set<T>, x: T): Set<T> => {
 };
 
 /** 曲をまとめて選び、タグを付ける・外す（/bulk）、またはセットリストに追加する（/setlists/add）画面 */
-export function BulkEditScreen({ purpose = "tags", songs, tags, groups, preselectedIds }: Props) {
+export function BulkEditScreen(props: Props) {
+  // cacheComponents では、別の画面へ移ってもこの画面は Activity で隠されるだけで state が残る。
+  // 開き直したときに前の選択が残らないよう、隠れるときに中身を作り直す
+  const [visit, setVisit] = useState(0);
+  useLayoutEffect(() => () => setVisit((v) => v + 1), []);
+  return <BulkEditBody key={visit} {...props} />;
+}
+
+function BulkEditBody({ purpose = "tags", songs, tags, groups, preselectedIds }: Props) {
   const forSetlist = purpose === "setlist";
   const router = useRouter();
   const id = useId();

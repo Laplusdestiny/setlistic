@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const refresh = vi.hoisted(() => vi.fn());
@@ -205,5 +206,50 @@ describe('BulkEditScreen: セットリストに追加する曲を選ぶ（purpos
     await userEvent.click(screen.getByRole("button", { name: "選んだ 2 曲をセットリストに追加" }));
     const dlg = await screen.findByRole("dialog", { name: "セットリストに追加" });
     expect(within(dlg).getByText("対象：2 曲")).toBeInTheDocument();
+  });
+});
+
+// cacheComponents では画面が Activity で隠されるだけで state が残る（AddSong の Issue #28 と同じ）
+describe("BulkEditScreen: 別の画面へ移って開き直す", () => {
+  const view = (mode: "visible" | "hidden", purpose: "tags" | "setlist", ids: string[] = []) => (
+    <Activity mode={mode}>
+      <BulkEditScreen
+        purpose={purpose}
+        songs={songs}
+        tags={tags}
+        groups={[]}
+        preselectedIds={ids}
+      />
+    </Activity>
+  );
+
+  it("セットリストに追加したあと、選んだ曲・絞り込み・開いたダイアログが残らない", async () => {
+    const { rerender } = render(view("visible", "setlist"));
+    await userEvent.type(screen.getByLabelText("曲を絞り込む"), "YOASOBI");
+    await userEvent.click(check("群青"));
+    await userEvent.click(screen.getByRole("button", { name: "選んだ 1 曲をセットリストに追加" }));
+    expect(await screen.findByRole("dialog", { name: "セットリストに追加" })).toBeInTheDocument();
+
+    rerender(view("hidden", "setlist"));
+    rerender(view("visible", "setlist"));
+    expect(screen.getByText("0曲を選択中")).toBeInTheDocument();
+    expect(check("群青")).not.toBeChecked();
+    expect(screen.getByLabelText("曲を絞り込む")).toHaveValue("");
+    expect(within(songList()).getAllByRole("checkbox")).toHaveLength(3);
+    expect(screen.queryByRole("dialog", { name: "セットリストに追加" })).toBeNull();
+  });
+
+  it("タグの一括変更でも戻り、?ids= で選んでおく曲は選択済みで開く", async () => {
+    const { rerender } = render(view("visible", "tags", ["s1"]));
+    await userEvent.click(check("群青"));
+    await userEvent.click(screen.getByRole("button", { name: "#盛り上げ" }));
+    rerender(view("hidden", "tags", ["s1"]));
+    rerender(view("visible", "tags", ["s1"]));
+    expect(screen.getByText("1曲を選択中")).toBeInTheDocument();
+    expect(check("夜に駆ける")).toBeChecked();
+    expect(screen.getByRole("button", { name: "#盛り上げ" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
   });
 });
