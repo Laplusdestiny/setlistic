@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFallback } from "@/components/PageFallback";
+import { todayJst } from "@/lib/format";
 import { listSetlists } from "@/lib/setlists/queries";
 import { requireUser } from "@/lib/supabase/user";
 import { SetlistsScreen } from "./SetlistsScreen";
@@ -21,5 +22,5 @@ async function SetlistsLoader() {
     listSetlists(supabase, false),
     listSetlists(supabase, true),
   ]);
-  return <SetlistsScreen active={active} archived={archived} />;
+  return <SetlistsScreen active={active} archived={archived} today={todayJst()} />;
 }
