@@ -57,10 +57,13 @@ export function SetlistsScreen({ active, archived, today }: Props) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.headerLeft}>
+        <div className={`${styles.headerLeft} ${styles.keepTitle}`}>
           <h1>セットリスト</h1>
         </div>
         <div className={styles.headerActions}>
+          <Link href="/setlists/add" className={styles.secondaryBtn}>
+            曲をまとめて追加
+          </Link>
           <button
             type="button"
             className={styles.primaryBtn}

@@ -4,6 +4,7 @@ import { todayJst } from "@/lib/format";
 import { describeConditions, normalizeConditions, pickRandom } from "@/lib/search/conditions";
 import { analyzeEaseFlow, easeLabel } from "@/lib/setlists/ease-flow";
 import { getSetlist, listSetlists } from "@/lib/setlists/queries";
+import { sortSetlists } from "@/lib/setlists/sort";
 import {
   SETLIST_ITEMS_MAX,
   SETLIST_MEMO_MAX,
@@ -661,7 +662,11 @@ export async function runListSetlists(
   input: z.infer<typeof listSetlistsInputSchema>,
 ): Promise<McpToolResult> {
   const archived = input.status === "archived" ? true : input.status === "all" ? null : false;
-  const rows = await listSetlists(ctx.supabase, archived);
+  const rows = sortSetlists(
+    await listSetlists(ctx.supabase, archived),
+    "planned",
+    ctx.today ?? todayJst(),
+  );
   const label =
     input.status === "archived"
       ? "アーカイブ済みのセットリスト"

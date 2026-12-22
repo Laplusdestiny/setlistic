@@ -167,15 +167,6 @@ export function RandomSlot({ target, onDecide, onRetry, onClose, onAddToSetlist 
                 <button type="button" className={styles.secondary} onClick={onRetry}>
                   もう一回
                 </button>
-                {onAddToSetlist && (
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    onClick={() => onAddToSetlist(shown)}
-                  >
-                    セットリストに追加
-                  </button>
-                )}
                 <button
                   type="button"
                   className={styles.primary}
@@ -184,6 +175,15 @@ export function RandomSlot({ target, onDecide, onRetry, onClose, onAddToSetlist 
                 >
                   これにする
                 </button>
+                {onAddToSetlist && (
+                  <button
+                    type="button"
+                    className={`${styles.secondary} ${styles.wideButton}`}
+                    onClick={() => onAddToSetlist(shown)}
+                  >
+                    セットリストに追加
+                  </button>
+                )}
               </div>
             ) : (
               <p className={styles.hint}>タップでスキップ</p>

@@ -187,3 +187,23 @@ describe("BulkEditScreen: タグの変更", () => {
     expect(screen.queryByRole("dialog", { name: "セットリストに追加" })).toBeNull();
   });
 });
+
+describe('BulkEditScreen: セットリストに追加する曲を選ぶ（purpose="setlist"）', () => {
+  it("タグの編集欄は出さず、選んだ曲をセットリストに追加する。戻る先はセットリスト", async () => {
+    render(
+      <BulkEditScreen purpose="setlist" songs={songs} tags={[]} groups={[]} preselectedIds={[]} />,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("曲をまとめて追加");
+    expect(screen.getByRole("link", { name: "戻る" })).toHaveAttribute("href", "/setlists");
+    expect(screen.queryByRole("region", { name: "外すタグ" })).toBeNull();
+    expect(screen.queryByLabelText("新しいタグ")).toBeNull();
+    expect(screen.queryByText(/に適用/)).toBeNull();
+    expect(screen.getByRole("button", { name: "曲を選んでください" })).toBeDisabled();
+
+    await userEvent.click(check("群青"));
+    await userEvent.click(check("紅蓮華"));
+    await userEvent.click(screen.getByRole("button", { name: "選んだ 2 曲をセットリストに追加" }));
+    const dlg = await screen.findByRole("dialog", { name: "セットリストに追加" });
+    expect(within(dlg).getByText("対象：2 曲")).toBeInTheDocument();
+  });
+});

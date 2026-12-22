@@ -39,6 +39,24 @@ describe("listActiveSetlistsAction", () => {
   it("利用中のセットリスト一覧を返し、失敗時はエラーを返す", async () => {
     setup({ rpc: { list_setlists: { data: [] } } });
     expect(await listActiveSetlistsAction()).toEqual({ status: "ok", setlists: [] });
+    const row = (id: string, planned_date: string | null) => ({ id, name: id, planned_date });
+    setup({
+      rpc: {
+        list_setlists: {
+          data: [
+            row("遠い予定", "2999-12-31"),
+            row("近い予定", "2999-01-01"),
+            row("予定なし", null),
+          ],
+        },
+      },
+    });
+    const res = await listActiveSetlistsAction();
+    expect(res.status === "ok" && res.setlists.map((x) => x.name)).toEqual([
+      "近い予定",
+      "遠い予定",
+      "予定なし",
+    ]);
     setup({ rpc: { list_setlists: { error: { message: "err" } } } });
     expect(await listActiveSetlistsAction()).toMatchObject({ status: "error" });
   });

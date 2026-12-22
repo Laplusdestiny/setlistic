@@ -88,6 +88,14 @@ describe("SetlistsScreen", () => {
     expect(shown()).toEqual(["Yの会", "Zの会"]);
   });
 
+  it("曲をまとめて選んで追加する画面へ移れる", () => {
+    render(<SetlistsScreen active={[sl()]} archived={[]} today="2026-12-22" />);
+    expect(screen.getByRole("link", { name: "曲をまとめて追加" })).toHaveAttribute(
+      "href",
+      "/setlists/add",
+    );
+  });
+
   it("1件以下なら並び替えは出さない", () => {
     render(<SetlistsScreen active={[sl()]} archived={[]} today="2026-12-22" />);
     expect(screen.queryByRole("combobox", { name: "並び替え" })).toBeNull();

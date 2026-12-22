@@ -41,6 +41,7 @@ import HomePage from "./(app)/page";
 import SearchPage from "./(app)/search/page";
 import SettingsPage from "./(app)/settings/page";
 import SetlistsPage from "./(app)/setlists/page";
+import SetlistAddPage from "./(app)/setlists/add/page";
 import SetlistDetailPage from "./(app)/setlists/[id]/page";
 import SongPage from "./(app)/songs/[id]/page";
 import StatsPage from "./(app)/stats/page";
@@ -449,6 +450,19 @@ describe("SetlistsPage / SetlistDetailPage", () => {
     setup({ rpc: { list_setlists: { data: [] } } });
     const props = await load(SetlistsPage());
     expect(props).toEqual({ active: [], archived: [], today: "2026-10-12" });
+  });
+
+  it("曲をまとめて追加する画面は、全曲をセットリスト用の表示で渡す", async () => {
+    setup({
+      rpc: { search_songs: { data: [{ id: SONG, title: "t", artist: "a", tags: null }] } },
+    });
+    expect(await load(SetlistAddPage())).toEqual({
+      purpose: "setlist",
+      songs: [{ id: SONG, title: "t", artist: "a", tags: [] }],
+      tags: [],
+      groups: [],
+      preselectedIds: [],
+    });
   });
 
   it("セットリスト詳細は不正 ID や存在しない ID で notFound を投げる", async () => {
