@@ -4,6 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { formatDateJa } from "@/lib/format";
+import {
+  SETLIST_SORT_KEYS,
+  SETLIST_SORT_LABELS,
+  sortSetlists,
+  type SetlistSortKey,
+} from "@/lib/setlists/sort";
 import type { SetlistSummary } from "@/lib/setlists/types";
 import { SETLIST_MEMO_MAX, SETLIST_NAME_MAX } from "@/lib/setlists/validate";
 import { HomeTabBar } from "../HomeTabBar";
@@ -13,11 +19,14 @@ import styles from "./setlists.module.css";
 type Props = {
   active: SetlistSummary[];
   archived: SetlistSummary[];
+  /** 日本時間の今日（YYYY-MM-DD）。予定日順で、これからの予定を上に出すのに使う */
+  today: string;
 };
 
-export function SetlistsScreen({ active, archived }: Props) {
+export function SetlistsScreen({ active, archived, today }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<"active" | "archived">("active");
+  const [sort, setSort] = useState<SetlistSortKey>("planned");
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [plannedDate, setPlannedDate] = useState("");
@@ -25,7 +34,7 @@ export function SetlistsScreen({ active, archived }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const list = tab === "active" ? active : archived;
+  const list = sortSetlists(tab === "active" ? active : archived, sort, today);
 
   function onCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -120,23 +129,39 @@ export function SetlistsScreen({ active, archived }: Props) {
         </section>
       )}
 
-      <div className={styles.tabs} role="group" aria-label="表示切り替え">
-        <button
-          type="button"
-          className={styles.tab}
-          aria-pressed={tab === "active"}
-          onClick={() => setTab("active")}
-        >
-          利用中（{active.length}）
-        </button>
-        <button
-          type="button"
-          className={styles.tab}
-          aria-pressed={tab === "archived"}
-          onClick={() => setTab("archived")}
-        >
-          アーカイブ（{archived.length}）
-        </button>
+      <div className={styles.listBar}>
+        <div className={styles.tabs} role="group" aria-label="表示切り替え">
+          <button
+            type="button"
+            className={styles.tab}
+            aria-pressed={tab === "active"}
+            onClick={() => setTab("active")}
+          >
+            利用中（{active.length}）
+          </button>
+          <button
+            type="button"
+            className={styles.tab}
+            aria-pressed={tab === "archived"}
+            onClick={() => setTab("archived")}
+          >
+            アーカイブ（{archived.length}）
+          </button>
+        </div>
+        {list.length > 1 && (
+          <select
+            className={styles.sort}
+            aria-label="並び替え"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SetlistSortKey)}
+          >
+            {SETLIST_SORT_KEYS.map((k) => (
+              <option key={k} value={k}>
+                {SETLIST_SORT_LABELS[k]}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {list.length === 0 ? (

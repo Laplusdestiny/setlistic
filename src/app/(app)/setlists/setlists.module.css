@@ -134,9 +134,31 @@
 }
 
 /* ───────── タブ ───────── */
+/* 利用中／アーカイブの切り替えと並び替え。狭い幅では並び替えが次の行の右に回る */
+.listBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .tabs {
   display: flex;
   gap: 8px;
+}
+
+.sort {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  /* iPhone で選ぶときに拡大されないよう 16px 以上 */
+  font-size: 16px;
+  cursor: pointer;
 }
 
 .tab {

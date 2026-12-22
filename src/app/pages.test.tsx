@@ -445,10 +445,10 @@ describe("LoginPage", () => {
 });
 
 describe("SetlistsPage / SetlistDetailPage", () => {
-  it("セットリスト一覧は利用中とアーカイブを読み込んで渡す", async () => {
+  it("セットリスト一覧は利用中とアーカイブ、今日（日本時間）を読み込んで渡す", async () => {
     setup({ rpc: { list_setlists: { data: [] } } });
     const props = await load(SetlistsPage());
-    expect(props).toEqual({ active: [], archived: [] });
+    expect(props).toEqual({ active: [], archived: [], today: "2026-10-12" });
   });
 
   it("セットリスト詳細は不正 ID や存在しない ID で notFound を投げる", async () => {
