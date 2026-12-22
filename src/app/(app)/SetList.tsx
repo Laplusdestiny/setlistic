@@ -218,7 +218,7 @@ export function SetList({
           <h1>Setlistic</h1>
         </div>
         <h1 className={styles.pcTitle}>
-          セトリ <span>{songs.length}曲</span>
+          レパートリー <span>{songs.length}曲</span>
         </h1>
 
         <div className={styles.headerActions}>
@@ -474,7 +474,7 @@ export function SetList({
 
       <RandomSlot target={draw} onDecide={decide} onRetry={random} onClose={() => setDraw(null)} />
 
-      <HomeTabBar searchHref={conditionsToHref(draft, "/search")} />
+      <HomeTabBar />
     </div>
   );
 }

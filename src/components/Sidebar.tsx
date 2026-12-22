@@ -7,7 +7,8 @@ import { BrandLogo } from "./BrandLogo";
 import styles from "./sidebar.module.css";
 
 const ITEMS = [
-  { href: "/", label: "セトリ（曲一覧）" },
+  { href: "/", label: "レパートリー（曲一覧）" },
+  { href: "/setlists", label: "セットリスト" },
   { href: "/tags", label: "タグ管理" },
   { href: "/stats", label: "振り返り" },
   { href: "/settings", label: "設定" },

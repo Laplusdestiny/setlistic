@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 
-// タブバーの左端。いちばん上にいるときは「セトリ」、下へスクロールしているあいだは「上へ」（Issue #62）
+// タブバーの左端。レパートリー画面でいちばん上にいるときは「レパートリー」、
+// 下へスクロールしているあいだは「上へ」（Issue #62）。他画面では通常のリンク。
 
 /** これより下がったら「上へ」にする。iPhone の引っ張りの揺れで行ったり来たりしないよう少し余裕を持たせる */
 const THRESHOLD = 24;
@@ -15,10 +16,10 @@ const subscribe = (onChange: () => void) => {
 };
 const isScrolled = () => window.scrollY > THRESHOLD;
 
-export function SetlistTab() {
+export function SetlistTab({ active = true }: { active?: boolean }) {
   const scrolled = useSyncExternalStore(subscribe, isScrolled, () => false);
   const link = useRef<HTMLAnchorElement>(null);
-  // 「上へ」で戻ったら「セトリ」に替わってボタンが消えるので、押した人のフォーカスをリンクへ移す
+  // 「上へ」で戻ったら「レパートリー」に替わってボタンが消えるので、押した人のフォーカスをリンクへ移す
   const returning = useRef(false);
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export function SetlistTab() {
     link.current?.focus();
   }, [scrolled]);
 
-  if (scrolled) {
+  if (active && scrolled) {
     return (
       <button
         type="button"
@@ -35,7 +36,7 @@ export function SetlistTab() {
         onClick={() => {
           returning.current = true;
           const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-          // 検索・絞り込みの条件は URL のまま残す（「セトリ」のリンクと違って外さない）
+          // 検索・絞り込みの条件は URL のまま残す（リンクと違って外さない）
           window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
         }}
       >
@@ -58,9 +59,9 @@ export function SetlistTab() {
   }
 
   return (
-    <Link ref={link} href="/" aria-current="page">
+    <Link ref={link} href="/" aria-current={active ? "page" : undefined}>
       <BrandLogo size={22} strokeWidth={1.8} />
-      セトリ
+      レパートリー
     </Link>
   );
 }

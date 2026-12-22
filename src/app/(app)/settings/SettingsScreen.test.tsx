@@ -308,7 +308,13 @@ describe("DataSection", () => {
     fetchMock.mockResolvedValue(
       respond({
         ok: true,
-        result: { songs_added: 3, songs_skipped: 1, tags_added: 2, fields_added: 0 },
+        result: {
+          songs_added: 3,
+          songs_skipped: 1,
+          tags_added: 2,
+          fields_added: 0,
+          setlists_added: 2,
+        },
         warnings: ["タグが長すぎるので捨てました"],
       }),
     );
@@ -317,7 +323,7 @@ describe("DataSection", () => {
     await userEvent.click(screen.getByRole("button", { name: "取り込む" }));
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent(
-      "曲 3件を追加（1件は登録済みのためスキップ）、タグ 2件、項目 0件を追加。",
+      "曲 3件を追加（1件は登録済みのためスキップ）、タグ 2件、項目 0件、セットリスト 2件を追加。",
     );
     expect(status).toHaveTextContent("タグが長すぎるので捨てました");
     expect(fetchMock).toHaveBeenCalledWith(

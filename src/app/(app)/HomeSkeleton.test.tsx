@@ -19,13 +19,16 @@ describe("HomeSkeleton", () => {
 
   it("ヘッダーとタブバーは実物と同じものを出し、タブバーは読み込み中も使える", () => {
     render(<HomeSkeleton />);
-    expect(screen.getByRole("heading", { level: 1, name: "セトリ" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "レパートリー" })).toBeInTheDocument();
     const tabbar = screen.getByRole("navigation", { name: "メインメニュー" });
-    expect(within(tabbar).getByRole("link", { name: "セトリ" })).toHaveAttribute(
+    expect(within(tabbar).getByRole("link", { name: "レパートリー" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(within(tabbar).getByRole("link", { name: "検索" })).toHaveAttribute("href", "/search");
+    expect(within(tabbar).getByRole("link", { name: "セットリスト" })).toHaveAttribute(
+      "href",
+      "/setlists",
+    );
     expect(within(tabbar).getByRole("link", { name: "曲を登録" })).toHaveAttribute("href", "/add");
   });
 });

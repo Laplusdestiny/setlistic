@@ -24,7 +24,7 @@ export function HomeSkeleton() {
             <BrandLogo size={28} />
             <h1>Setlistic</h1>
           </div>
-          <h1 className={home.pcTitle}>セトリ</h1>
+          <h1 className={home.pcTitle}>レパートリー</h1>
           {/* 本物の検索欄は一覧と一緒に届くので、見た目だけ置く */}
           <div className={`${home.searchBox} ${styles.search}`} aria-hidden="true">
             <svg
@@ -76,7 +76,7 @@ export function HomeSkeleton() {
           </div>
         </div>
 
-        <HomeTabBar searchHref="/search" />
+        <HomeTabBar />
       </div>
 
       <div className={styles.overlay} aria-hidden="true">

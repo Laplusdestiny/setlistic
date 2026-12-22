@@ -2,13 +2,13 @@ import Link from "next/link";
 import { SetlistTab } from "./SetlistTab";
 import styles from "./home.module.css";
 
-/** スマホのタブバー（PC では非表示）。セトリ画面と、その読み込み中の表示で共通に使う */
-export function HomeTabBar({ searchHref }: { searchHref: string }) {
+/** スマホのタブバー（PC では非表示）。レパートリー・セットリスト一覧画面で共通に使う */
+export function HomeTabBar({ active = "repertoire" }: { active?: "repertoire" | "setlists" }) {
   return (
     <nav className={styles.tabbar} aria-label="メインメニュー">
       <div className={styles.tabGroup}>
-        <SetlistTab />
-        <Link href={searchHref}>
+        <SetlistTab active={active === "repertoire"} />
+        <Link href="/setlists" aria-current={active === "setlists" ? "page" : undefined}>
           <svg
             width="22"
             height="22"
@@ -17,12 +17,12 @@ export function HomeTabBar({ searchHref }: { searchHref: string }) {
             stroke="currentColor"
             strokeWidth="1.8"
             strokeLinecap="round"
+            strokeLinejoin="round"
             aria-hidden="true"
           >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-4-4" />
+            <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
           </svg>
-          検索
+          セットリスト
         </Link>
       </div>
       <Link href="/add" className={styles.fab} aria-label="曲を登録">

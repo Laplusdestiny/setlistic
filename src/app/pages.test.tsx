@@ -40,6 +40,8 @@ import AppLayout from "./(app)/layout";
 import HomePage from "./(app)/page";
 import SearchPage from "./(app)/search/page";
 import SettingsPage from "./(app)/settings/page";
+import SetlistsPage from "./(app)/setlists/page";
+import SetlistDetailPage from "./(app)/setlists/[id]/page";
 import SongPage from "./(app)/songs/[id]/page";
 import StatsPage from "./(app)/stats/page";
 import TagsPage from "./(app)/tags/page";
@@ -439,6 +441,50 @@ describe("LoginPage", () => {
     html = await form({ error: "unknown" });
     expect(html).toContain("ログインできませんでした");
     expect(html).toContain('name="next" value="/"');
+  });
+});
+
+describe("SetlistsPage / SetlistDetailPage", () => {
+  it("セットリスト一覧は利用中とアーカイブ、今日（日本時間）を読み込んで渡す", async () => {
+    setup({ rpc: { list_setlists: { data: [] } } });
+    const props = await load(SetlistsPage());
+    expect(props).toEqual({ active: [], archived: [], today: "2026-10-12" });
+  });
+
+  it("セットリスト詳細は不正 ID や存在しない ID で notFound を投げる", async () => {
+    await expect(load(SetlistDetailPage({ params: params({ id: "bad" }) }))).rejects.toThrow(
+      "NOT_FOUND",
+    );
+    setup({ tables: { setlists: { data: null } } });
+    await expect(load(SetlistDetailPage({ params: params({ id: SONG }) }))).rejects.toThrow(
+      "NOT_FOUND",
+    );
+  });
+
+  it("セットリスト詳細は本体と曲一覧・タグを読み込んで渡す", async () => {
+    setup({
+      tables: {
+        setlists: {
+          data: {
+            id: SONG,
+            name: "週末ヒトカラ",
+            memo: null,
+            planned_date: null,
+            archived_at: null,
+            created_at: "2026-12-18T00:00:00Z",
+            updated_at: "2026-12-18T00:00:00Z",
+          },
+        },
+        tags: tagRows,
+      },
+      rpc: { get_setlist_items: { data: [] }, search_songs: { data: [] } },
+    });
+    const props = await load(SetlistDetailPage({ params: params({ id: SONG }) }));
+    expect(props).toMatchObject({
+      today: "2026-10-12",
+      setlist: { id: SONG, name: "週末ヒトカラ", items: [] },
+      allSongs: [],
+    });
   });
 });
 

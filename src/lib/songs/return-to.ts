@@ -5,8 +5,11 @@ const KEY = "setlistic:song-return";
 
 type Entry = { songId: string; href: string };
 
-/** セトリの URL（`/` か `/?…`）だけを戻り先にする。ほかのパスや外部の URL は使わない */
-export const isListHref = (href: string): boolean => href === "/" || href.startsWith("/?");
+const SETLIST_PATH = /^\/setlists\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** レパートリーの URL（`/` か `/?…`）またはセットリスト詳細の URL だけを戻り先にする。ほかのパスや外部の URL は使わない */
+export const isListHref = (href: string): boolean =>
+  href === "/" || href.startsWith("/?") || SETLIST_PATH.test(href);
 
 export function rememberSongReturn(songId: string, href: string): void {
   if (!isListHref(href)) return;

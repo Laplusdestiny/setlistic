@@ -9,6 +9,8 @@ export const IMPORT_LIMITS = {
   tags: 1000,
   groups: 100,
   fields: 100,
+  setlists: 500,
+  itemsPerSetlist: 500,
   logsPerSong: 1000,
   tagsPerSong: 30,
 } as const;
@@ -45,6 +47,19 @@ export type ImportPayload = {
     hidden: boolean;
   }[];
   songs: Json[];
+  setlists: {
+    name: string;
+    memo: string | null;
+    planned_date: string | null;
+    archived_at: string | null;
+    created_at: string | null;
+    items: {
+      apple_track_id: number | null;
+      title: string;
+      artist: string;
+      sung: boolean;
+    }[];
+  }[];
 };
 
 export type ImportParse =
@@ -75,12 +90,15 @@ export function parseImport(raw: unknown): ImportParse {
   const tagsRaw = arr(raw.tags);
   const groupsRaw = arr(raw.tag_groups);
   const fieldsRaw = arr(raw.custom_fields);
+  const setlistsRaw = arr(raw.setlists);
   if (songsRaw.length > L.songs) return { ok: false, error: `曲は${L.songs}件までです` };
   if (tagsRaw.length > L.tags) return { ok: false, error: `タグは${L.tags}件までです` };
   if (groupsRaw.length > L.groups)
     return { ok: false, error: `タググループは${L.groups}件までです` };
   if (fieldsRaw.length > L.fields)
     return { ok: false, error: `カスタム項目は${L.fields}件までです` };
+  if (setlistsRaw.length > L.setlists)
+    return { ok: false, error: `セットリストは${L.setlists}件までです` };
 
   const warnings: string[] = [];
   const drop = (label: string, n: number) =>
@@ -217,6 +235,47 @@ export function parseImport(raw: unknown): ImportParse {
   }
   drop("曲", bad);
 
+  // セットリスト
+  bad = 0;
+  const setlists: ImportPayload["setlists"] = [];
+  for (const sl of setlistsRaw) {
+    const name = obj(sl) ? str(sl.name, 80) : null;
+    if (!name || !obj(sl)) {
+      bad++;
+      continue;
+    }
+    const items = arr(sl.items)
+      .flatMap((it) => {
+        if (!obj(it)) return [];
+        const title = str(it.title, 200);
+        const artist = str(it.artist, 200);
+        if (!title || !artist) return [];
+        const tid =
+          typeof it.apple_track_id === "number" &&
+          Number.isSafeInteger(it.apple_track_id) &&
+          it.apple_track_id > 0
+            ? it.apple_track_id
+            : null;
+        return [{ apple_track_id: tid, title, artist, sung: it.sung === true }];
+      })
+      .slice(0, L.itemsPerSetlist);
+    setlists.push({
+      name,
+      memo: typeof sl.memo === "string" && sl.memo.trim() ? sl.memo.trim().slice(0, 500) : null,
+      planned_date: isValidDate(sl.planned_date) ? sl.planned_date : null,
+      archived_at:
+        typeof sl.archived_at === "string" && !Number.isNaN(Date.parse(sl.archived_at))
+          ? new Date(sl.archived_at).toISOString()
+          : null,
+      created_at:
+        typeof sl.created_at === "string" && !Number.isNaN(Date.parse(sl.created_at))
+          ? new Date(sl.created_at).toISOString()
+          : null,
+      items,
+    });
+  }
+  drop("セットリスト", bad);
+
   // 表示設定
   let settings: ImportPayload["settings"];
   if (obj(raw.settings)) {
@@ -241,5 +300,9 @@ export function parseImport(raw: unknown): ImportParse {
     };
   }
 
-  return { ok: true, payload: { settings, tag_groups, tags, custom_fields, songs }, warnings };
+  return {
+    ok: true,
+    payload: { settings, tag_groups, tags, custom_fields, songs, setlists },
+    warnings,
+  };
 }
