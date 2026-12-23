@@ -1,5 +1,31 @@
 {
   "enabledPlugins": {
     "supabase@anthropic-plugin-directory": true
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "bash": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/agent-skills/scripts/coverage_gate.py\"",
+            "timeout": 10,
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/agent-skills/scripts/coverage_gate.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "bash": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/agent-skills/scripts/guard.py\"",
+            "timeout": 10,
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/agent-skills/scripts/guard.py\""
+          }
+        ]
+      }
+    ]
   }
 }
