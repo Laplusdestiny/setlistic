@@ -1,0 +1,28 @@
+{
+  "PreToolUse": [
+    {
+      "matcher": "*",
+      "hooks": [
+        {
+          "type": "command",
+          "bash": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/agent-skills/scripts/coverage_gate.py\"",
+          "timeout": 10,
+          "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/agent-skills/scripts/coverage_gate.py\""
+        }
+      ],
+      "_apm_source": "laplusdestiny/agent-skills"
+    },
+    {
+      "matcher": "*",
+      "hooks": [
+        {
+          "type": "command",
+          "bash": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/agent-skills/scripts/guard.py\"",
+          "timeout": 10,
+          "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/agent-skills/scripts/guard.py\""
+        }
+      ],
+      "_apm_source": "laplusdestiny/agent-skills"
+    }
+  ]
+}
