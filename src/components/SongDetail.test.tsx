@@ -87,6 +87,14 @@ function setup(over: Partial<Parameters<typeof SongDetail>[0]> = {}) {
 beforeEach(() => refresh.mockReset());
 
 describe("SongDetail: 表示", () => {
+  it("アーティスト名から、そのアーティストだけで絞り込んだ曲一覧を開ける", () => {
+    setup({ song: { ...song, artist: "Simon & Garfunkel" } });
+    expect(screen.getByRole("link", { name: "Simon & Garfunkelの曲を一覧で見る" })).toHaveAttribute(
+      "href",
+      "/?artist=Simon+%26+Garfunkel",
+    );
+  });
+
   it("曲情報・集計・非表示でない項目・メモ・記録を出す", () => {
     setup();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("夜に駆ける");
@@ -129,7 +137,10 @@ describe("SongDetail: 表示", () => {
     expect(screen.getAllByText("—")).toHaveLength(2);
     expect(screen.getByText("まだ記録がありません。")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "タグ" })).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
+    // リンクはアーティストの曲一覧だけ（「〜で開く」は出ない）
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "/?artist=YOASOBI",
+    ]);
     expect(screen.queryByText("メモ")).toBeNull();
   });
 });

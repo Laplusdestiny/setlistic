@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatDateShort } from "@/lib/format";
+import { artistHref } from "@/lib/search/conditions";
 import {
   buildChart,
   PERIOD_LABELS,
@@ -133,7 +134,12 @@ export function StatsScreen({ range, today, stats }: Props) {
               />
               <Breakdown
                 title="アーティスト別"
-                rows={stats.artists.map((a) => ({ key: a.artist, name: a.artist, ...a }))}
+                rows={stats.artists.map((a) => ({
+                  key: a.artist,
+                  name: a.artist,
+                  href: artistHref(a.artist),
+                  ...a,
+                }))}
               />
             </div>
           </details>
@@ -254,7 +260,8 @@ function Breakdown({
 }: {
   title: string;
   note?: string;
-  rows: { key: string; name: string; count: number; songs: number }[];
+  /** href があれば、行全体をその曲一覧へのリンクにする */
+  rows: { key: string; name: string; count: number; songs: number; href?: string }[];
 }) {
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
@@ -264,8 +271,18 @@ function Breakdown({
       {rows.length > 0 ? (
         <ol className={styles.bars}>
           {rows.map((r) => (
-            <li key={r.key}>
-              <span className={styles.barName}>{r.name}</span>
+            <li key={r.key} className={r.href ? styles.barLinked : undefined}>
+              {r.href ? (
+                <Link
+                  href={r.href}
+                  className={`${styles.barName} ${styles.barLink}`}
+                  aria-label={`${r.name}の曲を一覧で見る`}
+                >
+                  {r.name}
+                </Link>
+              ) : (
+                <span className={styles.barName}>{r.name}</span>
+              )}
               <span className={styles.barValue}>
                 {r.count}回<small>（{r.songs}曲）</small>
               </span>
