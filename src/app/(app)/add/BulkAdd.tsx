@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { TagPicker } from "@/components/TagPicker";
 import { sameSongKey } from "@/lib/songs/bulk";
+import { sameSongName } from "@/lib/songs/similar";
 import type { SongDraft } from "@/lib/songs/types";
 import type { GroupOption, NewTag, TagOption } from "@/lib/tags/types";
 import { lookupFromUrl, saveBulkItemAction } from "./actions";
-import { lookupErrorMessage, SERVICE_NAMES } from "./messages";
+import { lookupErrorMessage, SERVICE_NAMES, similarNote } from "./messages";
 import type { BulkItem, BulkSaveItem, LookupResult } from "./types";
 import styles from "./add.module.css";
 
@@ -17,9 +18,25 @@ const MAX = 20;
 const savable = (r: LookupResult) =>
   r.status === "ok" && r.duplicate === null && r.draft.artist.trim() !== "";
 
-/** 最初から選んでおくのは、Apple Music の曲として確実に見つかったものだけ */
-const preselect = (r: LookupResult) =>
-  savable(r) && r.status === "ok" && (!r.external || r.external.confidence === "confident");
+/**
+ * 最初から選んでおくのは、Apple Music の曲として確実に見つかったものだけ。
+ * 同じ曲かもしれない曲（登録済み・上の行）があるものは外しておき、選べば登録できる（Issue #87）
+ */
+const preselect = ({ result: r, similarAbove }: BulkItem) =>
+  savable(r) &&
+  r.status === "ok" &&
+  r.similar.length === 0 &&
+  !similarAbove &&
+  (!r.external || r.external.confidence === "confident");
+
+/** 同じ曲かもしれない曲があるときの注記 */
+function similarText({ result: r, similarAbove }: BulkItem): string | null {
+  if (r.status !== "ok") return null;
+  const choose = "登録するなら選んでください";
+  if (r.similar.length > 0) return `${similarNote(r.similar)}。${choose}`;
+  if (similarAbove) return `上の「${similarAbove.title}」と同じ曲かもしれません。${choose}`;
+  return null;
+}
 
 /** Spotify / YouTube Music の結果に添える注記 */
 function externalNote(r: LookupResult): string | null {
@@ -115,13 +132,18 @@ export function BulkAdd({ groups, tags, defaultTagIds, remaining }: Props) {
         out.push({ input, result: { status: "error", reason: "not_found" }, repeated: true });
       } else {
         if (key) seen.add(key);
-        out.push({ input, result: await lookupOne(input) });
+        const result = await lookupOne(input);
+        // 同じ貼り付けの中に、別アルバムの同じ曲があるか
+        const above = out.flatMap((o) => (o.result.status === "ok" ? [o.result.draft] : []));
+        const similarAbove =
+          result.status === "ok" ? above.find((d) => sameSongName(d, result.draft)) : undefined;
+        out.push({ input, result, similarAbove });
       }
       setProgress({ kind: "lookup", done: out.length, total: list.length });
     }
     setProgress(null);
     setItems(out);
-    setChecked(new Set(out.flatMap((r, i) => (preselect(r.result) ? [i] : []))));
+    setChecked(new Set(out.flatMap((r, i) => (preselect(r) ? [i] : []))));
   }
 
   async function saveChecked() {
@@ -183,7 +205,7 @@ export function BulkAdd({ groups, tags, defaultTagIds, remaining }: Props) {
           <ul className={styles.results}>
             {items.map((r, i) => {
               const dup = r.result.status === "ok" && r.result.duplicate !== null;
-              const note = externalNote(r.result);
+              const notes = [externalNote(r.result), similarText(r)].filter((n) => n !== null);
               return (
                 <li key={i}>
                   <label className={styles.bulkRow}>
@@ -206,12 +228,13 @@ export function BulkAdd({ groups, tags, defaultTagIds, remaining }: Props) {
                           <br />
                           <span className={styles.songArtist}>{r.result.draft.artist}</span>
                           {dup && <span className={styles.hint}> ／ 登録済みのためスキップ</span>}
-                          {note && !dup && (
-                            <>
-                              <br />
-                              <span className={styles.hint}>{note}</span>
-                            </>
-                          )}
+                          {!dup &&
+                            notes.map((note) => (
+                              <Fragment key={note}>
+                                <br />
+                                <span className={styles.hint}>{note}</span>
+                              </Fragment>
+                            ))}
                         </>
                       ) : (
                         <>

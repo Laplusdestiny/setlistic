@@ -56,7 +56,7 @@ describe("completeTutorialAction", () => {
 
 describe("registerFirstSongAction", () => {
   it("取得した曲を、登録時に付けるタグ付きで登録し、チュートリアルを完了にする", async () => {
-    lookup({ status: "ok", draft: draft(), duplicate: null });
+    lookup({ status: "ok", draft: draft(), duplicate: null, similar: [] });
     vi.mocked(saveSongAction).mockResolvedValue({ status: "ok", id: "s1" });
     expect(await registerFirstSongAction(URL1)).toEqual({ status: "ok", id: "s1" });
     expect(lookupFromUrl).toHaveBeenCalledWith(URL1);
@@ -66,6 +66,7 @@ describe("registerFirstSongAction", () => {
       memo: "",
       tagIds: ["t1"],
       newTags: [],
+      allowSimilar: false,
     });
     expect(completion()).toBeDefined();
   });
@@ -79,7 +80,12 @@ describe("registerFirstSongAction", () => {
   });
 
   it("登録済みの曲は登録しない", async () => {
-    lookup({ status: "ok", draft: draft(), duplicate: { id: "s0", title: "夜に駆ける" } });
+    lookup({
+      status: "ok",
+      draft: draft(),
+      duplicate: { id: "s0", title: "夜に駆ける" },
+      similar: [],
+    });
     expect(await registerFirstSongAction(URL1)).toEqual({
       status: "error",
       message: expect.stringContaining("「夜に駆ける」はすでに登録されています"),
@@ -93,11 +99,12 @@ describe("registerFirstSongAction", () => {
       status: "ok",
       draft: draft({ title: "候補" }),
       duplicate: null,
+      similar: [],
       external: {
         service: "spotify",
         confidence: "needs_confirmation",
-        source: { draft: source, duplicate: null },
-        candidates: [{ draft: draft({ title: "候補" }), duplicate: null }],
+        source: { draft: source, duplicate: null, similar: [] },
+        candidates: [{ draft: draft({ title: "候補" }), duplicate: null, similar: [] }],
         itunesFailed: false,
       },
     });
@@ -114,10 +121,11 @@ describe("registerFirstSongAction", () => {
       status: "ok",
       draft: draft({ title: "そろえた表記" }),
       duplicate: null,
+      similar: [],
       external: {
         service: "youtube_music",
         confidence: "confident",
-        source: { draft: draft({ title: "元" }), duplicate: null },
+        source: { draft: draft({ title: "元" }), duplicate: null, similar: [] },
         candidates: [],
         itunesFailed: false,
       },
@@ -129,8 +137,24 @@ describe("registerFirstSongAction", () => {
     });
   });
 
+  it("同じ曲かもしれない曲があれば知らせ、登録すると選んだら登録する", async () => {
+    lookup({ status: "ok", draft: draft(), duplicate: null, similar: [] });
+    const songs = [
+      { id: "s0", title: "夜に駆ける", artist: "YOASOBI", album: "THE BOOK", durationMs: null },
+    ];
+    vi.mocked(saveSongAction)
+      .mockResolvedValueOnce({ status: "similar", songs })
+      .mockResolvedValueOnce({ status: "ok", id: "s1" });
+    expect(await registerFirstSongAction(URL1)).toEqual({ status: "similar", songs });
+    expect(completion()).toBeUndefined();
+    expect(vi.mocked(saveSongAction).mock.lastCall![0]).toMatchObject({ allowSimilar: false });
+
+    expect(await registerFirstSongAction(URL1, true)).toEqual({ status: "ok", id: "s1" });
+    expect(vi.mocked(saveSongAction).mock.lastCall![0]).toMatchObject({ allowSimilar: true });
+  });
+
   it("保存に失敗したら理由を返し、完了にしない", async () => {
-    lookup({ status: "ok", draft: draft(), duplicate: null });
+    lookup({ status: "ok", draft: draft(), duplicate: null, similar: [] });
     const cases = [
       [{ status: "duplicate" }, "すでに登録されています"],
       [{ status: "limit" }, "上限に達しています"],

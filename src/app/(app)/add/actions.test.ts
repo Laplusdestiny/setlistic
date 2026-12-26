@@ -43,7 +43,7 @@ describe("lookupFromUrl", () => {
     vi.mocked(lookupTrack).mockResolvedValue(draft(5));
     const r = await lookupFromUrl(url(5));
     expect(requireUser).toHaveBeenCalledOnce();
-    expect(r).toEqual({ status: "ok", draft: draft(5), duplicate: null });
+    expect(r).toEqual({ status: "ok", draft: draft(5), duplicate: null, similar: [] });
   });
 
   it("未指定の入力は空文字として扱う", async () => {
@@ -76,6 +76,27 @@ describe("searchSongsAction", () => {
     expect(searchTracks).toHaveBeenCalledWith("夜に駆ける");
     expect(r.status === "ok" && r.results.map((x) => x.duplicate)).toEqual([true, false, false]);
     expect(sb.argsOf("songs", "in")).toEqual([["apple_track_id", [1, 2]]]);
+  });
+
+  it("曲名とアーティストが同じ登録済みの曲を similar に付ける（登録済みの印とは別）", async () => {
+    const row = {
+      id: "s1",
+      title: "曲1",
+      artist: "YOASOBI",
+      album: "ベスト",
+      duration_ms: null,
+      apple_track_id: 1,
+    };
+    setup({ tables: { songs: { data: [row] } } });
+    // 1件目は曲IDが同じ＝登録済み。2件目は曲IDだけが違う
+    vi.mocked(searchTracks).mockResolvedValue([draft(1), draft(2, "曲1"), draft(3)]);
+    const r = await searchSongsAction("曲1");
+    if (r.status !== "ok") throw new Error("ok のはず");
+    expect(r.results.map((x) => [x.duplicate, x.similar.map((s) => s.id)])).toEqual([
+      [true, []],
+      [false, ["s1"]],
+      [false, []],
+    ]);
   });
 
   it("結果が空なら重複確認のクエリを投げない", async () => {
@@ -128,6 +149,14 @@ describe("saveBulkItemAction", () => {
   ])("エラーコード %s は %s", async (code, status) => {
     setup({ rpc: { register_song: { error: { code } } } });
     expect(await saveBulkItemAction(draft(2, "B"))).toEqual({ title: "B", status });
+  });
+
+  it("同じ曲かもしれない曲は一覧で知らせてあるので、選ばれたらそのまま登録する", async () => {
+    setup({
+      tables: { songs: { data: [{ id: "s1", title: "A", artist: "YOASOBI" }] } },
+      rpc: { register_song: { data: "id-1" } },
+    });
+    expect(await saveBulkItemAction(draft(1, "A"))).toMatchObject({ status: "ok", id: "id-1" });
   });
 
   it("曲名が文字列でなければ空にし、検証エラーは DB を呼ばない", async () => {

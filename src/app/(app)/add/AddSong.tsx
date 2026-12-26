@@ -15,6 +15,7 @@ import { lookupErrorMessage, SERVICE_NAMES } from "./messages";
 import { SearchPanel } from "./SearchPanel";
 import { FieldInputs } from "@/components/FieldInputs";
 import { KeyStepper } from "@/components/KeyStepper";
+import { SimilarSongs } from "@/components/SimilarSongs";
 import { TagPicker } from "@/components/TagPicker";
 import type { NewTag } from "@/lib/tags/types";
 import type {
@@ -23,6 +24,7 @@ import type {
   ExternalInfo,
   GroupOption,
   LookupError,
+  SimilarSong,
   TagOption,
 } from "./types";
 import styles from "./add.module.css";
@@ -72,6 +74,10 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
   const [draft, setDraft] = useState<SongDraft | null>(null);
   const [source, setSource] = useState<Source>("url");
   const [duplicate, setDuplicate] = useState<DuplicateInfo>(null);
+  /** 同じ曲かもしれない登録済みの曲。知らせてあるあいだは、登録ボタンが「それでも登録する」になる */
+  const [similar, setSimilar] = useState<SimilarSong[]>([]);
+  /** 保存を押したあとに見つかった（知らせにフォーカスを移す） */
+  const [similarOnSave, setSimilarOnSave] = useState(false);
   const [editing, setEditing] = useState(false);
   /** Spotify / YouTube Music から取得したときの、候補と取得元の表記 */
   const [external, setExternal] = useState<ExternalInfo | null>(null);
@@ -97,15 +103,13 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
     return existing ? { id: existing.id } : { tag: { name: d.genre, group: "ジャンル" } };
   }
 
-  function begin(
-    d: SongDraft,
-    from: Source,
-    dup: DuplicateInfo = null,
-    ext: ExternalInfo | null = null,
-  ) {
+  function begin(c: Candidate, from: Source, ext: ExternalInfo | null = null) {
+    const d = c.draft;
     setDraft(d);
     setSource(from);
-    setDuplicate(dup);
+    setDuplicate(c.duplicate);
+    setSimilar(c.similar);
+    setSimilarOnSave(false);
     setExternal(ext);
     // 手入力と、Apple Music で見つからず取得元の表記を使うときは、最初から入力欄を出す
     setEditing(from === "manual" || ext?.confidence === "not_found");
@@ -146,14 +150,23 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
     });
     setDraft(c.draft);
     setDuplicate(c.duplicate);
+    setSimilar(c.similar);
+    setSimilarOnSave(false);
     setEditing(edit);
+  }
+
+  /** 曲名・アーティストを直す。同じ曲かどうかは変わるので、知らせを消して保存のときに確かめ直す */
+  function rename(next: Partial<Pick<SongDraft, "title" | "artist">>) {
+    if (!draft) return;
+    setDraft({ ...draft, ...next });
+    setSimilar([]);
   }
 
   function fetchSong(target = url) {
     setMessage(null);
     start(async () => {
       const res = await lookupFromUrl(target);
-      if (res.status === "ok") begin(res.draft, "url", res.duplicate, res.external ?? null);
+      if (res.status === "ok") begin(res, "url", res.external ?? null);
       else setLookupError({ reason: res.reason, service: res.service });
     });
   }
@@ -180,6 +193,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
     setDraft(null);
     setUrl("");
     setDuplicate(null);
+    setSimilar([]);
     setExternal(null);
     setSelected(new Set(defaultTagIds));
     setNewTags([]);
@@ -214,6 +228,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
         fields: fieldValues,
         tagIds: [...selected],
         newTags,
+        allowSimilar: similar.length > 0,
       });
       if (res.status === "ok") {
         if (andContinue) reset(`「${draft.title}」を追加しました。続けて登録できます。`);
@@ -222,6 +237,10 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
         setSaveError(quotaFullMessage(quota?.max ?? 0));
       } else if (res.status === "duplicate") {
         setDuplicate({ id: "", title: draft.title });
+        setSimilar([]);
+      } else if (res.status === "similar") {
+        setSimilar(res.songs);
+        setSimilarOnSave(true);
       } else {
         setSaveError(res.message);
       }
@@ -343,7 +362,11 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                   <strong>曲名で探す</strong>
                   <small>URLがないとき</small>
                 </button>
-                <button type="button" aria-pressed={false} onClick={() => begin(BLANK, "manual")}>
+                <button
+                  type="button"
+                  aria-pressed={false}
+                  onClick={() => begin({ draft: BLANK, duplicate: null, similar: [] }, "manual")}
+                >
                   <strong>手入力</strong>
                   <small>自分で書く</small>
                 </button>
@@ -423,7 +446,11 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                 </>
               ) : (
                 <>
-                  <SearchPanel onPick={(d) => begin(d, "search")} />
+                  <SearchPanel
+                    onPick={(r) =>
+                      begin({ draft: r, duplicate: null, similar: r.similar }, "search")
+                    }
+                  />
                 </>
               )}
             </div>
@@ -468,7 +495,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                             className={styles.input}
                             value={draft.title}
                             maxLength={200}
-                            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                            onChange={(e) => rename({ title: e.target.value })}
                           />
                           <label className={styles.label} htmlFor="f-artist">
                             アーティスト
@@ -478,7 +505,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                             className={styles.input}
                             value={draft.artist}
                             maxLength={200}
-                            onChange={(e) => setDraft({ ...draft, artist: e.target.value })}
+                            onChange={(e) => rename({ artist: e.target.value })}
                           />
                         </div>
                       )}
@@ -490,6 +517,16 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                       「{duplicate.title}
                       」はすでにセトリに登録されています。重複して登録することはできません。
                     </p>
+                  )}
+
+                  {similar.length > 0 && (
+                    <SimilarSongs
+                      songs={similar}
+                      durationMs={draft.durationMs}
+                      focusOnShow={similarOnSave}
+                      onCancel={() => reset(null)}
+                      disabled={pending}
+                    />
                   )}
 
                   <TagPicker
@@ -573,7 +610,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                 disabled={!canSave}
                 onClick={() => save(false)}
               >
-                {pending ? "保存中…" : "セトリに追加"}
+                {pending ? "保存中…" : similar.length > 0 ? "それでも登録する" : "セトリに追加"}
               </button>
             </div>
           )}

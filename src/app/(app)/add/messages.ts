@@ -1,5 +1,11 @@
 import { supportedServicesText } from "@/lib/songs/services";
-import type { LookupError } from "./types";
+import type { LookupError, SimilarSong } from "./types";
+
+/** 一覧の行に添える、同じ曲かもしれない登録済みの曲の注記（どのアルバムで登録したかが分かるように） */
+export function similarNote(songs: SimilarSong[]): string {
+  const albums = songs.flatMap((s) => (s.album ? [s.album] : []));
+  return `同じ曲が登録済みかもしれません${albums.length > 0 ? `（${albums.join("、")}）` : ""}`;
+}
 
 export const SERVICE_NAMES: Record<string, string> = {
   spotify: "Spotify",

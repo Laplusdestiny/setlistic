@@ -500,6 +500,44 @@ describe("SetlistDetailScreen: 基本操作・流れ表示", () => {
     await user.click(within(delDialog).getByRole("button", { name: "削除する" }));
     expect(screen.getByRole("alert")).toHaveTextContent("失敗しました");
   });
+
+  // 上のテストは続けて操作するので、前の処理が終わる前のクリックは効かないことがある。
+  // 元に戻す処理とエラー表示は、操作を1つに絞って確かめる
+  it("「今日歌った！」に失敗したら、歌い済みにした表示を元に戻す", async () => {
+    vi.mocked(recordSetlistSingAction).mockResolvedValue({
+      status: "error",
+      message: "記録できませんでした",
+    });
+    render(
+      <SetlistDetailScreen
+        setlist={mkSetlist([mkItem({ itemId: "i1", songId: "s1", title: "群青", sung: false })])}
+        allSongs={allSongs}
+        allTags={allTags}
+        today="2026-12-18"
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "今日歌った！" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("記録できませんでした");
+    expect(screen.getByRole("checkbox", { name: /群青 を歌い済みにする/ })).not.toBeChecked();
+  });
+
+  it("アーカイブに失敗したらエラーを出す", async () => {
+    vi.mocked(setSetlistArchivedAction).mockResolvedValue({
+      status: "error",
+      message: "アーカイブできませんでした",
+    });
+    render(
+      <SetlistDetailScreen
+        setlist={mkSetlist([])}
+        allSongs={allSongs}
+        allTags={allTags}
+        today="2026-12-18"
+      />,
+    );
+    await userEvent.click(screen.getByText("操作"));
+    await userEvent.click(screen.getByRole("button", { name: "アーカイブする" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("アーカイブできませんでした");
+  });
 });
 
 describe("SetlistDetailScreen: ドラッグで並べ替え", () => {

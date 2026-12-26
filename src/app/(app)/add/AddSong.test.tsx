@@ -18,7 +18,7 @@ import { lookupFromUrl, saveBulkItemAction, saveSongAction, searchSongsAction } 
 import { AddSong } from "./AddSong";
 import { BulkAdd } from "./BulkAdd";
 import { SearchPanel } from "./SearchPanel";
-import type { LookupResult } from "./types";
+import type { LookupResult, SimilarSong } from "./types";
 
 const URL1 = "https://music.apple.com/jp/song/x/1";
 const draft = (over: Partial<SongDraft> = {}): SongDraft => ({
@@ -33,6 +33,14 @@ const draft = (over: Partial<SongDraft> = {}): SongDraft => ({
   appleUrl: null,
   sourceService: "apple_music",
   sourceUrl: URL1,
+  ...over,
+});
+const similarSong = (over: Partial<SimilarSong> = {}): SimilarSong => ({
+  id: "s9",
+  title: "夜に駆ける",
+  artist: "YOASOBI",
+  album: "夜に駆ける - Single",
+  durationMs: 249_000,
   ...over,
 });
 const tags = [
@@ -72,7 +80,9 @@ beforeEach(() => {
   vi.mocked(saveSongAction).mockReset();
 });
 
-async function fetchFromUrl(res: LookupResult = { status: "ok", draft: draft(), duplicate: null }) {
+async function fetchFromUrl(
+  res: LookupResult = { status: "ok", draft: draft(), duplicate: null, similar: [] },
+) {
   vi.mocked(lookupFromUrl).mockResolvedValue(res);
   // 共有URLは貼り付けで入る（1文字ずつ打つと遅く、負荷が高いと待ち時間を超える）
   await userEvent.click(screen.getByLabelText("共有URL"));
@@ -114,7 +124,12 @@ describe("AddSong: URL から", () => {
 
   it("ペーストボタンで曲の URL を貼ると、そのまま曲情報を取得する", async () => {
     setup();
-    vi.mocked(lookupFromUrl).mockResolvedValue({ status: "ok", draft: draft(), duplicate: null });
+    vi.mocked(lookupFromUrl).mockResolvedValue({
+      status: "ok",
+      draft: draft(),
+      duplicate: null,
+      similar: [],
+    });
     const readText = vi.fn().mockResolvedValue(`この曲を聴く ${URL1}`);
     Object.defineProperty(navigator, "clipboard", { value: { readText }, configurable: true });
     await userEvent.click(screen.getByRole("button", { name: "ペースト" }));
@@ -142,6 +157,7 @@ describe("AddSong: URL から", () => {
       status: "ok",
       draft: draft(),
       duplicate: { id: "s1", title: "夜に駆ける" },
+      similar: [],
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("すでにセトリに登録されています");
     // 取得の非同期トランジションが終わるまで、ボタンは「保存中…」のまま。名前が戻るのを待つ
@@ -182,6 +198,7 @@ describe("AddSong: 保存", () => {
       fields: { f1: "高" },
       tagIds: ["t2"],
       newTags: [{ name: "J-Pop", group: "ジャンル" }],
+      allowSimilar: false,
     });
     await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(router.refresh).toHaveBeenCalled();
@@ -244,6 +261,79 @@ describe("AddSong: 保存", () => {
   });
 });
 
+describe("AddSong: 同じ曲かもしれない曲が登録済みのとき", () => {
+  const found = (over: Partial<SongDraft> = {}): LookupResult => ({
+    status: "ok",
+    draft: draft({ durationMs: 261_000, ...over }),
+    duplicate: null,
+    similar: [similarSong()],
+  });
+  const lastSaved = () => vi.mocked(saveSongAction).mock.lastCall![0];
+
+  it("登録済みの曲（曲名・アーティスト・アルバム・長さの差）を見せ、「それでも登録する」で登録できる", async () => {
+    vi.mocked(saveSongAction).mockResolvedValue({ status: "ok", id: "new" });
+    setup();
+    await fetchFromUrl(found());
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("同じ曲かもしれません");
+    const item = within(alert).getByRole("listitem");
+    expect(item).toHaveTextContent("夜に駆ける");
+    expect(item).toHaveTextContent("YOASOBI ／ 夜に駆ける - Single");
+    expect(item).toHaveTextContent("登録する曲より12秒短い");
+
+    expect(screen.queryByRole("button", { name: "セトリに追加" })).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "それでも登録する" }));
+    expect(lastSaved()).toMatchObject({ draft: { title: "夜に駆ける" }, allowSimilar: true });
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
+
+  it("「登録しない」で、登録せずに入力へ戻る", async () => {
+    setup();
+    await fetchFromUrl(found());
+    await userEvent.click(await screen.findByRole("button", { name: "登録しない" }));
+    expect(await screen.findByRole("heading", { name: "曲を登録" })).toBeInTheDocument();
+    expect(screen.getByLabelText("共有URL")).toHaveValue("");
+    expect(saveSongAction).not.toHaveBeenCalled();
+  });
+
+  it("手入力などで保存のときに見つかったら、知らせてフォーカスを移し、もう一度押すと登録する", async () => {
+    vi.mocked(saveSongAction)
+      .mockResolvedValueOnce({
+        status: "similar",
+        songs: [similarSong({ album: null, durationMs: null })],
+      })
+      .mockResolvedValueOnce({ status: "ok", id: "new" });
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: /手入力/ }));
+    await userEvent.type(screen.getByLabelText("曲名"), "夜に駆ける");
+    await userEvent.type(screen.getByLabelText("アーティスト"), "YOASOBI");
+    await userEvent.click(screen.getByRole("button", { name: "セトリに追加" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("同じ曲かもしれません");
+    expect(alert).toHaveFocus();
+    expect(lastSaved()).toMatchObject({ allowSimilar: false });
+    expect(router.push).not.toHaveBeenCalled();
+
+    await userEvent.click(await screen.findByRole("button", { name: "それでも登録する" }));
+    expect(lastSaved()).toMatchObject({ allowSimilar: true });
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
+
+  it.each([
+    ["曲名", "夜に駆ける (Live)"],
+    ["アーティスト", "別の人"],
+  ])("%sを直したら知らせを消し、保存のときに確かめ直す", async (label, value) => {
+    vi.mocked(saveSongAction).mockResolvedValue({ status: "ok", id: "new" });
+    setup();
+    await fetchFromUrl(found());
+    await userEvent.click(await screen.findByRole("button", { name: "曲名・アーティストを修正" }));
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "セトリに追加" }));
+    expect(lastSaved()).toMatchObject({ allowSimilar: false });
+  });
+});
+
 describe("AddSong: その他の登録方法", () => {
   it("手入力は空のフォームから始め、曲名とアーティストが入るまで保存できない", async () => {
     setup({ fields: [] });
@@ -259,7 +349,7 @@ describe("AddSong: その他の登録方法", () => {
   it("曲名で探すパネルから選んだ曲を確認画面に出す", async () => {
     vi.mocked(searchSongsAction).mockResolvedValue({
       status: "ok",
-      results: [{ ...draft({ genre: null }), duplicate: false }],
+      results: [{ ...draft({ genre: null }), duplicate: false, similar: [] }],
     });
     setup();
     await userEvent.click(screen.getByRole("button", { name: /曲名で探す/ }));
@@ -270,6 +360,21 @@ describe("AddSong: その他の登録方法", () => {
     expect(screen.getByText("Apple Music の検索結果から選択")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /URLから/ }));
     expect(screen.getByLabelText("共有URL")).toBeInTheDocument();
+  });
+
+  it("検索結果で「同じ曲かも」と分かる曲を選ぶと、確認画面でも知らせる", async () => {
+    vi.mocked(searchSongsAction).mockResolvedValue({
+      status: "ok",
+      results: [{ ...draft(), duplicate: false, similar: [similarSong()] }],
+    });
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: /曲名で探す/ }));
+    await userEvent.type(screen.getByLabelText("曲名・アーティスト名で探す"), "夜に");
+    const result = await screen.findByRole("button", { name: /夜に駆ける/ }, { timeout: 3000 });
+    expect(result).toHaveTextContent("同じ曲が登録済みかもしれません（夜に駆ける - Single）");
+    expect(result).toBeEnabled();
+    await userEvent.click(result);
+    expect(screen.getByRole("alert")).toHaveTextContent("同じ曲かもしれません");
   });
 
   it("まとめて登録に切り替える", async () => {
@@ -314,8 +419,12 @@ describe("SearchPanel", () => {
     vi.mocked(searchSongsAction).mockResolvedValue({
       status: "ok",
       results: [
-        { ...draft(), duplicate: true },
-        { ...draft({ appleTrackId: 2, title: "群青", album: null }), duplicate: false },
+        { ...draft(), duplicate: true, similar: [] },
+        {
+          ...draft({ appleTrackId: 2, title: "群青", album: null }),
+          duplicate: false,
+          similar: [],
+        },
       ],
     });
     const onPick = vi.fn();
@@ -355,7 +464,9 @@ describe("SearchPanel", () => {
     await act(async () => vi.advanceTimersByTime(700));
     expect(screen.getByText("検索中…")).toBeInTheDocument();
     type("夜");
-    await act(async () => resolve({ status: "ok", results: [{ ...draft(), duplicate: false }] }));
+    await act(async () =>
+      resolve({ status: "ok", results: [{ ...draft(), duplicate: false, similar: [] }] }),
+    );
     expect(screen.queryByRole("list")).toBeNull();
     expect(screen.queryByText("検索中…")).toBeNull();
   });
@@ -367,10 +478,12 @@ describe("BulkAdd", () => {
     id: number,
     title: string,
     duplicate = null as { id: string; title: string } | null,
+    similar: SimilarSong[] = [],
   ): LookupResult => ({
     status: "ok",
     draft: draft({ appleTrackId: id, title }),
     duplicate,
+    similar,
   });
   /** URL ごとの取得結果を決める */
   const lookups = (map: Record<string, LookupResult>) =>
@@ -442,6 +555,43 @@ describe("BulkAdd", () => {
       within(status).getByRole("link", { name: "登録した曲のタグをまとめて変更" }),
     ).toHaveAttribute("href", "/bulk?ids=new-a");
     expect(area).toHaveValue("");
+  });
+
+  it("同じ曲かもしれない曲は、理由を添えて選ばずにおき、選べば登録できる", async () => {
+    lookups({
+      [apple(1)]: ok(1, "A", null, [similarSong({ title: "A", album: "ベスト" })]),
+      [apple(2)]: ok(2, "B"),
+      // 上の行と同じ曲の、別アルバムの URL
+      [apple(3)]: ok(3, "B"),
+      [apple(4)]: ok(4, "C", null, [similarSong({ title: "C", album: null })]),
+    });
+    vi.mocked(saveBulkItemAction).mockResolvedValue({ title: "A", status: "ok", id: "new-a" });
+    const area = setupBulk();
+    fireEvent.change(area, {
+      target: { value: [1, 2, 3, 4].map((n) => apple(n)).join("\n") },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "4件の曲情報を取得" }));
+
+    const rows = await screen.findAllByRole("listitem");
+    const box = (i: number) => within(rows[i]).getByRole("checkbox") as HTMLInputElement;
+    expect([0, 1, 2, 3].map((i) => [box(i).checked, box(i).disabled])).toEqual([
+      [false, false],
+      [true, false],
+      [false, false],
+      [false, false],
+    ]);
+    expect(rows[0]).toHaveTextContent(
+      "同じ曲が登録済みかもしれません（ベスト）。登録するなら選んでください",
+    );
+    expect(rows[1]).not.toHaveTextContent("かもしれません");
+    expect(rows[2]).toHaveTextContent(
+      "上の「B」と同じ曲かもしれません。登録するなら選んでください",
+    );
+    expect(rows[3]).toHaveTextContent("同じ曲が登録済みかもしれません。登録するなら選んでください");
+
+    await userEvent.click(box(0));
+    await userEvent.click(screen.getByRole("button", { name: "選んだ2曲をセトリに追加" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("2曲を追加しました。");
   });
 
   it("取得中は、何曲目まで進んだかをバーで出す", async () => {

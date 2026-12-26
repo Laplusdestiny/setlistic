@@ -9,7 +9,7 @@ import { lookupTrack } from "@/lib/songs/itunes";
 import type { ExternalMatch } from "@/lib/songs/resolve";
 import { resolveExternal } from "@/lib/songs/resolve";
 import { SourceError } from "@/lib/songs/source-fetch";
-import { findDuplicates, lookupSong, registerSong } from "./register";
+import { findDuplicates, listSongNames, lookupSong, registerSong } from "./register";
 
 const draft = (trackId: number, title = `曲${trackId}`): SongDraft => ({
   appleTrackId: trackId,
@@ -53,12 +53,78 @@ describe("findDuplicates", () => {
   });
 });
 
+/** songs の行（曲名の一覧を引くときの形） */
+const row = (id: string, title: string, over: Record<string, unknown> = {}) => ({
+  id,
+  title,
+  artist: "YOASOBI",
+  album: "別アルバム",
+  duration_ms: 200_000,
+  apple_track_id: 999,
+  ...over,
+});
+/** 曲名の一覧（range を使う）だけに行を返し、曲ID・登録元での重複確認は0件にする */
+const onlyNames = (rows: unknown[]) => ({
+  tables: {
+    songs: (ops: unknown[][]) => ({ data: ops.some(([m]) => m === "range") ? rows : [] }),
+  },
+});
+const SIMILAR = {
+  id: "s1",
+  title: "曲5",
+  artist: "YOASOBI",
+  album: "別アルバム",
+  durationMs: 200_000,
+};
+
+describe("listSongNames", () => {
+  it("1000件ずつ、足りなくなるまで続けて読む", async () => {
+    const full = Array.from({ length: 1000 }, (_, i) => row(`a${i}`, `A${i}`));
+    setup({ tables: { songs: [{ data: full }, { data: [row("last", "Z")] }] } });
+    const list = await listSongNames(sb.client as never);
+    expect(list).toHaveLength(1001);
+    expect(list.at(-1)).toEqual({
+      id: "last",
+      title: "Z",
+      artist: "YOASOBI",
+      album: "別アルバム",
+      durationMs: 200_000,
+      appleTrackId: 999,
+    });
+    expect(sb.argsOf("songs", "range")).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ]);
+  });
+
+  it("読めなければ、読めた分だけを返す（登録は止めない）", async () => {
+    setup({ tables: { songs: { error: { code: "XX000" } } } });
+    expect(await listSongNames(sb.client as never)).toEqual([]);
+  });
+});
+
 describe("lookupSong", () => {
+  it("曲IDは違うが曲名とアーティストが同じ曲があれば、similar で返す（duplicate にはしない）", async () => {
+    setup(onlyNames([row("s1", "曲5"), row("s2", "曲5", { artist: "別の人" })]));
+    vi.mocked(lookupTrack).mockResolvedValue(draft(5));
+    expect(await lookupSong(sb.client as never, url(5))).toEqual({
+      status: "ok",
+      draft: draft(5),
+      duplicate: null,
+      similar: [SIMILAR],
+    });
+  });
+
   it("曲を取得し、登録済みならその曲を重複として返す", async () => {
     setup({ tables: { songs: { data: [{ id: "s1", title: "既存", apple_track_id: 5 }] } } });
     vi.mocked(lookupTrack).mockResolvedValue(draft(5));
     const r = await lookupSong(sb.client as never, `共有しました ${url(5)}`);
-    expect(r).toEqual({ status: "ok", draft: draft(5), duplicate: { id: "s1", title: "既存" } });
+    expect(r).toEqual({
+      status: "ok",
+      draft: draft(5),
+      duplicate: { id: "s1", title: "既存" },
+      similar: [],
+    });
     expect(lookupTrack).toHaveBeenCalledWith(5, "jp", expect.stringContaining("/5"));
   });
 
@@ -151,6 +217,18 @@ describe("lookupSong: Spotify / YouTube Music", () => {
     expect(sb.argsOf("songs", "in")).toEqual([["apple_track_id", [7]]]);
   });
 
+  it("候補と取得元の表記のそれぞれに、同じ曲かもしれない登録済みの曲を付ける", async () => {
+    setup(onlyNames([row("s1", "曲5"), row("s2", "夜に駆ける")]));
+    vi.mocked(resolveExternal).mockResolvedValue(
+      match({ confidence: "needs_confirmation", candidates: [draft(5), draft(6)] }),
+    );
+    const r = await lookupSong(sb.client as never, SPOTIFY);
+    if (r.status !== "ok") throw new Error("ok のはず");
+    expect(r.similar).toEqual([SIMILAR]);
+    expect(r.external?.candidates.map((c) => c.similar.map((s) => s.id))).toEqual([["s1"], []]);
+    expect(r.external?.source.similar.map((s) => s.id)).toEqual(["s2"]);
+  });
+
   it("要確認なら候補の先頭を下書きにし、候補ごとに重複を付ける", async () => {
     setup({
       tables: {
@@ -169,9 +247,9 @@ describe("lookupSong: Spotify / YouTube Music", () => {
     const r = await lookupSong(sb.client as never, SPOTIFY);
     expect(r.status === "ok" && r.draft).toEqual(draft(1));
     expect(r.status === "ok" && r.external?.candidates).toEqual([
-      { draft: draft(1), duplicate: null },
-      { draft: draft(2), duplicate: { id: "s2", title: "群青" } },
-      { draft: { ...draft(3), appleTrackId: null }, duplicate: null },
+      { draft: draft(1), duplicate: null, similar: [] },
+      { draft: draft(2), duplicate: { id: "s2", title: "群青" }, similar: [] },
+      { draft: { ...draft(3), appleTrackId: null }, duplicate: null, similar: [] },
     ]);
   });
 
@@ -243,5 +321,29 @@ describe("registerSong", () => {
   ])("エラーコード %s を結果に変換する", async (code, expected) => {
     setup({ rpc: { register_song: { error: { code } } } });
     expect(await registerSong(sb.client as never, input)).toEqual(expected);
+  });
+
+  it("同じ曲かもしれない曲があれば、登録せずに知らせる", async () => {
+    setup({ ...onlyNames([row("s1", "曲9")]), rpc: { register_song: { data: "new-id" } } });
+    expect(await registerSong(sb.client as never, input)).toEqual({
+      status: "similar",
+      songs: [{ ...SIMILAR, title: "曲9" }],
+    });
+    expect(sb.rpcCalls).toEqual([]);
+  });
+
+  it("allowSimilar を付けると、同じ曲かもしれなくても登録する", async () => {
+    setup({ ...onlyNames([row("s1", "曲9")]), rpc: { register_song: { data: "new-id" } } });
+    expect(await registerSong(sb.client as never, { ...input, allowSimilar: true })).toEqual({
+      status: "ok",
+      id: "new-id",
+    });
+    expect(sb.find("songs", "range")).toEqual([]);
+  });
+
+  it("曲IDが同じ曲なら、同じ曲かもではなく登録済みとして返す", async () => {
+    setup(onlyNames([row("s1", "曲9", { apple_track_id: 9 })]));
+    expect(await registerSong(sb.client as never, input)).toEqual({ status: "duplicate" });
+    expect(sb.rpcCalls).toEqual([]);
   });
 });

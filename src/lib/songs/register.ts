@@ -4,6 +4,7 @@ import { lookupTrack } from "@/lib/songs/itunes";
 import type { Confidence } from "@/lib/songs/match";
 import { listCustomFields } from "@/lib/songs/queries";
 import { resolveExternal } from "@/lib/songs/resolve";
+import { findSimilar, type SimilarSong } from "@/lib/songs/similar";
 import { SourceError } from "@/lib/songs/source-fetch";
 import type { SongDraft } from "@/lib/songs/types";
 import { toRegisterPayload } from "@/lib/songs/validate";
@@ -26,7 +27,16 @@ export type LookupError =
   /** 取得できたが曲情報が見つからない */
   | "source_meta_not_found";
 
-export type Candidate = { draft: SongDraft; duplicate: DuplicateInfo };
+/**
+ * 登録する曲の候補。
+ * - duplicate：登録済みの同じ曲（曲ID、または登録元の URL が同じ）。登録できない
+ * - similar：曲名とアーティストが同じ登録済みの曲。知らせるだけで、登録はできる（duplicate があるときは空）
+ */
+export type Candidate = {
+  draft: SongDraft;
+  duplicate: DuplicateInfo;
+  similar: SimilarSong[];
+};
 
 /** Spotify / YouTube Music の URL から取得したときの、iTunes との突き合わせ結果 */
 export type ExternalInfo = {
@@ -41,12 +51,14 @@ export type ExternalInfo = {
 };
 
 export type LookupResult =
-  | { status: "ok"; draft: SongDraft; duplicate: DuplicateInfo; external?: ExternalInfo }
+  | ({ status: "ok"; external?: ExternalInfo } & Candidate)
   | { status: "error"; reason: LookupError; service?: string | null };
 
 export type SaveResult =
   | { status: "ok"; id: string }
   | { status: "duplicate" }
+  /** 同じ曲かもしれない曲が登録済み。登録していないので、確かめてから allowSimilar を付けて呼び直す */
+  | { status: "similar"; songs: SimilarSong[] }
   | { status: "limit" }
   | { status: "error"; message: string };
 
@@ -67,6 +79,38 @@ export async function findDuplicates(
     .in("apple_track_id", trackIds);
   for (const row of data ?? []) map.set(row.apple_track_id, { id: row.id, title: row.title });
   return map;
+}
+
+/** 1回に読む行数（Supabase が1回に返す行数の上限に合わせる） */
+const NAMES_PAGE = 1000;
+
+/**
+ * 登録済みの全曲の、曲名・アーティスト・アルバム・長さ（同じ曲かもしれない曲を探すため）。
+ * 表記の違いを吸収して比べるので、DB では絞り込まずアプリ側で比べる。読めなくても登録は止めない
+ */
+export async function listSongNames(
+  supabase: Client,
+): Promise<(SimilarSong & { appleTrackId: number | null })[]> {
+  const out: (SimilarSong & { appleTrackId: number | null })[] = [];
+  for (let from = 0; ; from += NAMES_PAGE) {
+    const { data } = await supabase
+      .from("songs")
+      .select("id, title, artist, album, duration_ms, apple_track_id")
+      .order("created_at")
+      .order("id")
+      .range(from, from + NAMES_PAGE - 1);
+    for (const row of data ?? []) {
+      out.push({
+        id: row.id,
+        title: row.title,
+        artist: row.artist,
+        album: row.album,
+        durationMs: row.duration_ms,
+        appleTrackId: row.apple_track_id,
+      });
+    }
+    if ((data?.length ?? 0) < NAMES_PAGE) return out;
+  }
 }
 
 /** Apple Music に無い曲の重複判定：登録元（サービス＋正規化したURL）が同じ曲 */
@@ -103,25 +147,25 @@ async function lookupExternal(supabase: Client, parsed: ExternalParsed): Promise
 
   // 重複判定は iTunes の曲IDを優先し、無ければ登録元のURLで見る
   const drafts = [m.best, ...m.candidates].filter((d): d is SongDraft => d !== null);
-  const [dups, sourceDup] = await Promise.all([
+  const [dups, sourceDup, names] = await Promise.all([
     findDuplicates(
       supabase,
       drafts.flatMap((d) => (d.appleTrackId ? [d.appleTrackId] : [])),
     ),
     findSourceDuplicate(supabase, m.source.service, m.source.url),
+    listSongNames(supabase),
   ]);
-  const withDup = (draft: SongDraft): Candidate => ({
-    draft,
-    duplicate: draft.appleTrackId ? (dups.get(draft.appleTrackId) ?? null) : sourceDup,
-  });
+  const withDup = (draft: SongDraft): Candidate => {
+    const duplicate = draft.appleTrackId ? (dups.get(draft.appleTrackId) ?? null) : sourceDup;
+    return { draft, duplicate, similar: duplicate ? [] : findSimilar(draft, names) };
+  };
 
   const source = withDup(m.sourceDraft);
   const candidates = m.candidates.map(withDup);
   const first = m.best ? withDup(m.best) : (candidates[0] ?? source);
   return {
     status: "ok",
-    draft: first.draft,
-    duplicate: first.duplicate,
+    ...first,
     external: {
       service: m.source.service,
       confidence: m.confidence,
@@ -152,14 +196,31 @@ export async function lookupSong(supabase: Client, input: string): Promise<Looku
   }
   if (!draft) return { status: "error", reason: "not_found" };
 
-  const dups = await findDuplicates(supabase, [parsed.trackId]);
-  return { status: "ok", draft, duplicate: dups.get(parsed.trackId) ?? null };
+  const [dups, names] = await Promise.all([
+    findDuplicates(supabase, [parsed.trackId]),
+    listSongNames(supabase),
+  ]);
+  const duplicate = dups.get(parsed.trackId) ?? null;
+  return { status: "ok", draft, duplicate, similar: duplicate ? [] : findSimilar(draft, names) };
 }
 
-/** 曲を検証し、DB 関数 register_song で登録する */
+/**
+ * 曲を検証し、DB 関数 register_song で登録する。
+ * 同じ曲かもしれない曲が登録済みなら、登録せずに similar を返す（raw.allowSimilar が true なら確かめない）
+ */
 export async function registerSong(supabase: Client, raw: unknown): Promise<SaveResult> {
   const payload = toRegisterPayload(raw);
   if (!payload.ok) return { status: "error", message: payload.error };
+
+  if ((raw as { allowSimilar?: unknown }).allowSimilar !== true) {
+    const { song } = payload.value;
+    const names = await listSongNames(supabase);
+    if (song.apple_track_id && names.some((n) => n.appleTrackId === song.apple_track_id)) {
+      return { status: "duplicate" };
+    }
+    const songs = findSimilar({ title: String(song.title), artist: String(song.artist) }, names);
+    if (songs.length > 0) return { status: "similar", songs };
+  }
 
   // カスタム項目の値は、サーバーで項目の定義に照らして整える（型・選択肢に合わないものは捨てる）
   const defs = await listCustomFields(supabase);

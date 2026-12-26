@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { SimilarSongs } from "@/components/SimilarSongs";
 import { helpHref } from "@/lib/help";
 import { supportedServicesText } from "@/lib/songs/services";
+import type { SimilarSong } from "@/lib/songs/similar";
 import {
   nextTutorialStep,
   pad2,
@@ -156,6 +158,9 @@ function RegisterStep({
   const errorId = useId();
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** 同じ曲かもしれない登録済みの曲（知らせてあるあいだは「それでも登録する」になる） */
+  const [similar, setSimilar] = useState<SimilarSong[] | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
 
   function submit(e: React.FormEvent) {
@@ -163,10 +168,19 @@ function RegisterStep({
     if (!url.trim() || pending) return;
     setError(null);
     start(async () => {
-      const res = await registerFirstSongAction(url);
+      const res = await registerFirstSongAction(url, similar !== null);
       if (res.status === "ok") router.push(tutorialHref("done", res.id));
-      else setError(res.message);
+      else {
+        setSimilar(res.status === "similar" ? res.songs : null);
+        setError(res.status === "error" ? res.message : null);
+      }
     });
+  }
+
+  function cancelSimilar() {
+    setSimilar(null);
+    setUrl("");
+    input.current?.focus();
   }
 
   return (
@@ -205,12 +219,16 @@ function RegisterStep({
             曲のリンク
           </label>
           <input
+            ref={input}
             id={inputId}
             type="url"
             className={styles.input}
             placeholder="https://music.apple.com/…"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              setSimilar(null);
+            }}
             autoComplete="off"
             aria-invalid={error ? true : undefined}
             aria-describedby={errorId}
@@ -218,6 +236,9 @@ function RegisterStep({
           <div id={errorId} aria-live="polite" className={styles.errorArea}>
             {error && <p className={styles.error}>{error}</p>}
           </div>
+          {similar && (
+            <SimilarSongs songs={similar} focusOnShow onCancel={cancelSimilar} disabled={pending} />
+          )}
           <p className={styles.services}>
             {supportedServicesText()} に対応{" "}
             <a href={helpHref("services")} target="_blank" rel="noopener">
@@ -234,7 +255,7 @@ function RegisterStep({
           disabled={!url.trim() || pending || leaving}
           aria-busy={pending || undefined}
         >
-          {pending ? "登録中…" : "登録する"}
+          {pending ? "登録中…" : similar ? "それでも登録する" : "登録する"}
         </button>
         <button
           type="button"

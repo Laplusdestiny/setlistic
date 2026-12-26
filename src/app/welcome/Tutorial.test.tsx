@@ -83,7 +83,10 @@ describe("Tutorial", () => {
     expect(input).toHaveAttribute("type", "url");
     await user.type(input, "https://music.apple.com/jp/song/x/1");
     await user.click(submit);
-    expect(registerFirstSongAction).toHaveBeenCalledWith("https://music.apple.com/jp/song/x/1");
+    expect(registerFirstSongAction).toHaveBeenCalledWith(
+      "https://music.apple.com/jp/song/x/1",
+      false,
+    );
     expect(router.push).toHaveBeenCalledWith("/welcome?step=done&song=s9");
   });
 
@@ -103,6 +106,57 @@ describe("Tutorial", () => {
       "/help#services",
     );
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("1曲登録：同じ曲かもしれないときは知らせ、「それでも登録する」で登録する", async () => {
+    vi.mocked(registerFirstSongAction)
+      .mockResolvedValueOnce({
+        status: "similar",
+        songs: [
+          { id: "s0", title: "夜に駆ける", artist: "YOASOBI", album: "THE BOOK", durationMs: 1 },
+        ],
+      })
+      .mockResolvedValueOnce({ status: "ok", id: "s9" });
+    const user = userEvent.setup();
+    render(<Tutorial step="register" song={null} />);
+    await user.click(screen.getByLabelText("曲のリンク"));
+    await user.paste("https://music.apple.com/jp/song/x/1");
+    await user.click(screen.getByRole("button", { name: "登録する" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("同じ曲かもしれません");
+    expect(alert).toHaveTextContent("YOASOBI ／ THE BOOK");
+    expect(router.push).not.toHaveBeenCalled();
+
+    await user.click(await screen.findByRole("button", { name: "それでも登録する" }));
+    expect(registerFirstSongAction).toHaveBeenLastCalledWith(
+      "https://music.apple.com/jp/song/x/1",
+      true,
+    );
+    expect(router.push).toHaveBeenCalledWith("/welcome?step=done&song=s9");
+  });
+
+  it("1曲登録：同じ曲かもしれない知らせは、「登録しない」かリンクの入れ直しで消える", async () => {
+    vi.mocked(registerFirstSongAction).mockResolvedValue({
+      status: "similar",
+      songs: [{ id: "s0", title: "A", artist: "B", album: null, durationMs: null }],
+    });
+    const user = userEvent.setup();
+    render(<Tutorial step="register" song={null} />);
+    const input = screen.getByLabelText("曲のリンク");
+    await user.click(input);
+    await user.paste("https://music.apple.com/jp/song/x/1");
+    await user.click(screen.getByRole("button", { name: "登録する" }));
+    await user.click(await screen.findByRole("button", { name: "登録しない" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(input).toHaveValue("");
+
+    await user.click(input);
+    await user.paste("https://music.apple.com/jp/song/x/1");
+    await user.click(screen.getByRole("button", { name: "登録する" }));
+    await screen.findByRole("alert");
+    await user.type(input, "2");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "登録する" })).toBeEnabled();
   });
 
   it("1曲登録：「あとで登録する」は完了を記録して曲一覧へ", async () => {
