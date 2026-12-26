@@ -223,6 +223,10 @@ export default function HelpPage() {
               ：最高点・機種など、自分で項目を足せます（設定 › カスタム項目）
             </li>
             <li>
+              <strong>アーティスト名</strong>
+              ：曲の画面のアーティスト名を押すと、そのアーティストの曲だけの一覧を開けます（登録済みの曲だけ）。振り返りの「アーティスト別」からも開けます
+            </li>
+            <li>
               <strong>曲のリンク</strong>
               ：編集画面の「曲のリンク」を開くと、曲の画面の「〜で開く」の行き先を、Apple
               Music・Spotify・YouTube Music の曲の URL

@@ -186,6 +186,10 @@ export function conditionsToHref(c: SearchConditions, path = "/"): string {
   return s ? `${path}?${s}` : path;
 }
 
+/** そのアーティストだけで絞り込んだ曲一覧の URL（ほかの条件は引き継がない。Issue #84） */
+export const artistHref = (artist: string): string =>
+  conditionsToHref({ ...EMPTY_CONDITIONS, artist });
+
 // ───────── DB 関数 search_songs への引数 ─────────
 
 type Range = { min?: number; max?: number };

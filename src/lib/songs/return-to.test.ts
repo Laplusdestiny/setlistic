@@ -38,6 +38,23 @@ describe("rememberSongReturn / songReturnHref", () => {
     expect(songReturnHref("s2")).toBeNull();
   });
 
+  it("続けて別の曲を開いても、前の曲の戻り先は残る（曲 → アーティストの一覧 → 別の曲 → 戻る。#84）", () => {
+    rememberSongReturn("s1", "/?q=yoru");
+    rememberSongReturn("s2", "/?artist=YOASOBI");
+    expect(songReturnHref("s1")).toBe("/?q=yoru");
+    expect(songReturnHref("s2")).toBe("/?artist=YOASOBI");
+    // 同じ曲を開き直したら新しいほう
+    rememberSongReturn("s1", "/?artist=YOASOBI");
+    expect(songReturnHref("s1")).toBe("/?artist=YOASOBI");
+  });
+
+  it("覚えるのは最近の20曲まで", () => {
+    for (let i = 0; i < 21; i++) rememberSongReturn(`s${i}`, `/?q=${i}`);
+    expect(songReturnHref("s0")).toBeNull();
+    expect(songReturnHref("s1")).toBe("/?q=1");
+    expect(songReturnHref("s20")).toBe("/?q=20");
+  });
+
   it("セトリ以外の URL は覚えない", () => {
     rememberSongReturn("s1", "/search?q=yoru");
     expect(songReturnHref("s1")).toBeNull();
@@ -49,8 +66,10 @@ describe("rememberSongReturn / songReturnHref", () => {
     expect(songReturnHref("s1")).toBeNull();
     sessionStorage.setItem(
       "setlistic:song-return",
-      JSON.stringify({ songId: "s1", href: "https://evil.example/" }),
+      JSON.stringify([null, 1, { songId: "s1", href: "https://evil.example/" }]),
     );
+    expect(songReturnHref("s1")).toBeNull();
+    sessionStorage.setItem("setlistic:song-return", JSON.stringify({ songId: "s1", href: "/" }));
     expect(songReturnHref("s1")).toBeNull();
   });
 

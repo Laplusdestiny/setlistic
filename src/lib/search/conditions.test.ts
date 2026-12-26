@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   conditionsFromParams,
+  artistHref,
   conditionsToHref,
   conditionsToParams,
   countConditions,
@@ -286,5 +287,21 @@ describe("countConditions", () => {
   });
   it("並び順は数えない", () => {
     expect(countConditions({ ...EMPTY_CONDITIONS, sort: "title_asc" })).toBe(0);
+  });
+});
+
+describe("artistHref", () => {
+  it.each([
+    "YOASOBI",
+    "椎名林檎",
+    "Simon & Garfunkel",
+    "AC/DC",
+    "Mrs. GREEN APPLE #1?=%+",
+    "ずっと真夜中でいいのに。",
+  ])("「%s」だけで絞り込む URL になり、開くと同じ名前に戻る", (artist) => {
+    const url = new URL(artistHref(artist), "https://example.com");
+    expect(url.pathname).toBe("/");
+    expect([...url.searchParams.keys()]).toEqual(["artist"]);
+    expect(conditionsFromParams(url.searchParams)).toEqual({ ...EMPTY_CONDITIONS, artist });
   });
 });

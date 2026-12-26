@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { bulkEditTagsAction } from "@/app/(app)/bulk/actions";
@@ -11,6 +12,7 @@ import {
 } from "@/app/(app)/songs/actions";
 import { formatFieldValue, visibleFields, type CustomField } from "@/lib/custom-fields";
 import { formatDateJa } from "@/lib/format";
+import { artistHref } from "@/lib/search/conditions";
 import { opensSameTrack, songArtwork } from "@/lib/songs/artwork";
 import { formatKey } from "@/lib/songs/key";
 import { songLink } from "@/lib/songs/link";
@@ -360,7 +362,13 @@ export function SongDetail({
           </div>
         )}
         <h1 className={styles.title}>{song.title}</h1>
-        <p className={styles.artist}>{song.artist}</p>
+        <Link
+          href={artistHref(song.artist)}
+          className={styles.artist}
+          aria-label={`${song.artist}の曲を一覧で見る`}
+        >
+          {song.artist}
+        </Link>
         {song.tags.length > 0 && (
           <ul className={styles.tags} aria-label="タグ">
             {song.tags.map((t) => (

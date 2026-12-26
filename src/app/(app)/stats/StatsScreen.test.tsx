@@ -152,6 +152,20 @@ describe("StatsScreen", () => {
     );
   });
 
+  it("アーティスト別の行から、そのアーティストの曲一覧を開ける。タグ別はリンクにしない", () => {
+    render(<StatsScreen range={r("year")} today={TODAY} stats={stats} />);
+    const more = screen.getByText("タグ別・アーティスト別に詳しく見る").closest("details")!;
+    more.open = true;
+    const artists = within(more).getByRole("region", { name: "アーティスト別" });
+    expect(within(artists).getByRole("link", { name: "YOASOBIの曲を一覧で見る" })).toHaveAttribute(
+      "href",
+      "/?artist=YOASOBI",
+    );
+    expect(
+      within(within(more).getByRole("region", { name: "タグ別" })).queryByRole("link"),
+    ).toBeNull();
+  });
+
   it("記録がなければ案内を出し、グラフ・よく歌った曲・詳しく見るは出さない", () => {
     render(<StatsScreen range={r("year")} today={TODAY} stats={EMPTY_STATS} />);
     expect(screen.getByText(/今年の歌唱記録はまだありません/)).toBeInTheDocument();

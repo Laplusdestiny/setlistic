@@ -26,6 +26,16 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.20.0",
+    date: "2026-12-25",
+    changes: [
+      {
+        kind: "feature",
+        text: "曲の画面のアーティスト名と、振り返りの「アーティスト別」から、そのアーティストの曲の一覧を開けるようにしました",
+      },
+    ],
+  },
+  {
     version: "0.19.0",
     date: "2026-12-19",
     changes: [

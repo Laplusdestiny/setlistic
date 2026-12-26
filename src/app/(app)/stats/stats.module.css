@@ -415,6 +415,25 @@
   white-space: nowrap;
 }
 
+/* アーティスト別：行のどこを押しても曲一覧を開けるよう、リンクを行全体（44px 以上）に広げる */
+.barLinked {
+  position: relative;
+  align-content: center;
+  min-height: 44px;
+}
+
+.barLink {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.barLink::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
 .barValue {
   font-size: 13px;
   font-weight: 700;

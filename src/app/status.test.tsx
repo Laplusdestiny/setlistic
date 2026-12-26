@@ -102,6 +102,13 @@ describe("SongPageView", () => {
     vi.restoreAllMocks();
   });
 
+  it("アーティストの一覧で別の曲を開いてから戻ってきても、元の一覧へ戻る（#84）", () => {
+    rememberSongReturn("s1", "/?q=yoru");
+    rememberSongReturn("s2", "/?artist=YOASOBI");
+    view();
+    expect(screen.getByRole("link", { name: "戻る" })).toHaveAttribute("href", "/?q=yoru");
+  });
+
   it("別の曲を開いた記録なら使わない", async () => {
     rememberSongReturn("s2", "/?q=yoru");
     view();
