@@ -378,15 +378,27 @@ describe("SetList: PC のレイアウト", () => {
     expect(router.replace).toHaveBeenLastCalledWith("/", { scroll: false });
   });
 
-  it("一覧の「セットリストにする」とランダム結果の「セットリストに追加」から追加ダイアログを開閉できる", async () => {
+  it("「セットリストにする」は、絞り込んでいないとき・0曲のときは出さない", () => {
+    const { unmount } = setup();
+    expect(screen.queryByRole("button", { name: "セットリストにする" })).toBeNull();
+    unmount();
+    setup({ songs: [], conditions: { ...EMPTY_CONDITIONS, q: "zzz" } });
+    expect(screen.queryByRole("button", { name: "セットリストにする" })).toBeNull();
+    expect(screen.getByRole("button", { name: "条件を解除" })).toBeInTheDocument();
+  });
+
+  it("絞り込み結果の「セットリストにする」とランダム結果の「セットリストに追加」から追加ダイアログを開閉できる", async () => {
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
       this.setAttribute("open", "");
     });
     HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
       this.removeAttribute("open");
     });
-    setup();
-    await userEvent.click(screen.getByRole("button", { name: "セットリストにする" }));
+    setup({ conditions: { ...EMPTY_CONDITIONS, q: "YOASOBI" } });
+    // 見出しではなく、「○曲が見つかりました」の枠の中に置く（スマホの見出しでは幅が足りない）
+    const found = screen.getByRole("status");
+    expect(found).toHaveTextContent("2曲が見つかりました");
+    await userEvent.click(within(found).getByRole("button", { name: "セットリストにする" }));
     const dlg = await screen.findByRole("dialog", { name: "セットリストに追加" });
     await userEvent.click(within(dlg).getByRole("button", { name: "閉じる" }));
     expect(screen.queryByRole("dialog", { name: "セットリストに追加" })).toBeNull();

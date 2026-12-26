@@ -56,7 +56,7 @@ CI（GitHub Actions）が、push と PR のたびに `npm run test:coverage` を
 - 設定：`codecov.yml`（コンポーネント：ロジック／DBスキーマ／サーバー処理／画面・部品）。今はステータスを参考表示にしてあり、CI は落とさない。目標を決めたら `informational` を外して `target` を設定する
 - Secrets：`CODECOV_TOKEN`（GitHub → Settings → Secrets and variables → Actions）。無い場合（フォークからのPRなど）は、投稿をスキップして CI は通る
 - 手元で見る：`npm run test:coverage`（DBのテストも含めるなら、`TEST_DATABASE_URL` を付けて実行。`coverage/lcov-report/index.html` にHTMLが出る）
-- コミット前の検査（coverage-guard）：行カバレッジの最低ラインは 95%（`package.json` の `coverageGuard.target`）。Claude Code が `src/` などのコードをコミットするときに、フックが計測の記録を確かめる。`main` が 95% 以上のあいだは `main` の数字も下回れない。記録が無い・古いときは coverage-guard スキルで計測してからコミットする。CI は落とさない
+- コミット前の検査（coverage-guard）：行カバレッジの最低ラインは 95%（`package.json` の `coverageGuard.target`）。Claude Code が `src/` などのコードをコミットするときに、フックが計測の記録を確かめる。`main` が 95% 以上のあいだは `main` の数字も下回れない。記録が無い・古いときは coverage-guard スキルで計測してからコミットする。計測中はマシンが重く、操作の多い画面のテストが既定の 5 秒で時間切れになることがあるため、計測のときだけ制限時間を 20 秒にしている（`coverageGuard.command`）。CI は落とさない
 - 計測の対象は `src/` の全ファイル（未テストの画面も数字に出す）。純粋関数（`src/lib`）は高い水準を保つ方針
 
 ## Claude Code（GitHub Actions）

@@ -26,6 +26,16 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.20.1",
+    date: "2026-12-26",
+    changes: [
+      {
+        kind: "fix",
+        text: "スマホで、レパートリーの「SET LIST」の見出しが窮屈に改行されていたのを直しました。「セットリストにする」は、検索・絞り込みをしたときに「○曲が見つかりました」の枠に出ます",
+      },
+    ],
+  },
+  {
     version: "0.20.0",
     date: "2026-12-25",
     changes: [

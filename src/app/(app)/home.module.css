@@ -211,36 +211,9 @@
   font-weight: 600;
 }
 
-.cardHeadRight {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .cardHead span {
   font-size: 12px;
   color: var(--color-ink-muted);
-}
-
-.cardAction {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-chip);
-  background: var(--color-paper);
-  color: var(--color-primary);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.cardAction:hover {
-  background: var(--color-tag-bg);
 }
 
 .list {
@@ -498,7 +471,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  /* 狭い幅では、ボタンを条件の文の下の段（右）に回す */
+  flex-wrap: wrap;
+  gap: 4px 12px;
   margin: 0 16px 12px;
   padding: 10px 14px;
   background: var(--color-tag-bg);
@@ -509,6 +484,7 @@
 }
 
 .summary p {
+  flex: 1 1 200px;
   margin: 0;
   min-width: 0;
 }
@@ -530,6 +506,27 @@
   font-size: 13px;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.summaryActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.summary .toSetlist {
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.summary .toSetlist:hover {
+  background: var(--color-selected-row);
 }
 
 .card[data-pending] {

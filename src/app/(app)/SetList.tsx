@@ -373,9 +373,20 @@ export function SetList({
             <strong>{songs.length}曲</strong>が見つかりました
             <span>{describeConditions(conditions, tagName).join(" ／ ")}</span>
           </p>
-          <button type="button" onClick={reset}>
-            条件を解除
-          </button>
+          <div className={styles.summaryActions}>
+            <button type="button" onClick={reset}>
+              条件を解除
+            </button>
+            {songs.length > 0 && (
+              <button
+                type="button"
+                className={styles.toSetlist}
+                onClick={() => setSetlistTarget({ songs, allowRandomPick: true })}
+              >
+                セットリストにする
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -390,20 +401,9 @@ export function SetList({
         >
           <div className={styles.cardHead}>
             <h2 id="setlist-h">SET LIST</h2>
-            <div className={styles.cardHeadRight}>
-              <span>
-                {songs.length}曲 ・ {SORT_LABELS[sort]}
-              </span>
-              {songs.length > 0 && (
-                <button
-                  type="button"
-                  className={styles.cardAction}
-                  onClick={() => setSetlistTarget({ songs, allowRandomPick: true })}
-                >
-                  セットリストにする
-                </button>
-              )}
-            </div>
+            <span>
+              {songs.length}曲 ・ {SORT_LABELS[sort]}
+            </span>
           </div>
 
           {total === 0 ? (
