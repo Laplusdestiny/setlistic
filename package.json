@@ -50,6 +50,7 @@
     "vitest": "^5.0.3"
   },
   "coverageGuard": {
-    "target": 95
+    "target": 95,
+    "command": "npx --no-install vitest run --coverage --testTimeout=20000"
   }
 }
