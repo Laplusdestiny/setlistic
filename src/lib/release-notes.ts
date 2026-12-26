@@ -26,6 +26,16 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.21.0",
+    date: "2026-12-27",
+    changes: [
+      {
+        kind: "feature",
+        text: "別のアルバムに入っている同じ曲を登録しようとしたとき、「同じ曲かもしれません」と登録済みの曲をお知らせするようにしました。別のバージョンなどで両方残したいときは、そのまま登録できます",
+      },
+    ],
+  },
+  {
     version: "0.20.1",
     date: "2026-12-26",
     changes: [
