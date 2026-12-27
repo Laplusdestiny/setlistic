@@ -1,19 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { SongDraft } from "@/lib/songs/types";
 import { searchSongsAction } from "./actions";
+import { similarNote } from "./messages";
+import type { SearchItem } from "./types";
 import styles from "./add.module.css";
-
-type Item = SongDraft & { duplicate: boolean };
 
 const DEBOUNCE_MS = 700;
 // iTunes Search API の目安は約20回/分。連続入力でも 3.2 秒に1回までにする
 const MIN_INTERVAL_MS = 3200;
 
-export function SearchPanel({ onPick }: { onPick: (draft: SongDraft) => void }) {
+export function SearchPanel({ onPick }: { onPick: (item: SearchItem) => void }) {
   const [term, setTerm] = useState("");
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [items, setItems] = useState<SearchItem[] | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const lastCall = useRef(0);
   const seq = useRef(0);
@@ -90,6 +89,9 @@ export function SearchPanel({ onPick }: { onPick: (draft: SongDraft) => void }) 
                   {r.album ? ` ／ ${r.album}` : ""}
                 </span>
                 {r.duplicate && <span className={styles.hint}>登録済み</span>}
+                {r.similar.length > 0 && (
+                  <span className={styles.hint}>{similarNote(r.similar)}</span>
+                )}
               </button>
             </li>
           ))}

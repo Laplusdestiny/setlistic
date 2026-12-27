@@ -435,7 +435,12 @@ describe("random_songs", () => {
 describe("add_song_from_url", () => {
   it("Apple Music URL の未登録曲を既存タグ・新規タグ付きで登録する（artwork_url を返さない）", async () => {
     const ctx = makeCtx({ tables: { tags: { data: TAG_ROWS } } });
-    vi.mocked(lookupSong).mockResolvedValue({ status: "ok", draft: DRAFT, duplicate: null });
+    vi.mocked(lookupSong).mockResolvedValue({
+      status: "ok",
+      draft: DRAFT,
+      duplicate: null,
+      similar: [],
+    });
     vi.mocked(registerSong).mockResolvedValue({ status: "ok", id: SONG_1 });
 
     const res = await runAddSongFromUrl(ctx, {
@@ -450,11 +455,50 @@ describe("add_song_from_url", () => {
       memo: "",
       tagIds: [TAG_OHAKO],
       newTags: [{ name: "新タグ" }],
+      allowSimilar: false,
     });
     expect(parseJson(res)).toMatchObject({
       status: "ok",
       song: { id: SONG_1, title: "夜に駆ける" },
     });
+  });
+
+  it("同じ曲かもしれない曲があれば登録せずに知らせ、allow_similar を付けたら登録する", async () => {
+    const ctx = makeCtx();
+    const input = { url: "https://music.apple.com/jp/song/x/100" };
+    vi.mocked(lookupSong).mockResolvedValue({
+      status: "ok",
+      draft: DRAFT,
+      duplicate: null,
+      similar: [],
+    });
+    vi.mocked(registerSong).mockResolvedValueOnce({
+      status: "similar",
+      songs: [
+        {
+          id: SONG_1,
+          title: "夜に駆ける",
+          artist: "YOASOBI",
+          album: "THE BOOK",
+          durationMs: 261_000,
+        },
+      ],
+    });
+    const res = await runAddSongFromUrl(ctx, input);
+    expect(res.isError).toBeUndefined();
+    expect(res.content[0].text).toContain("登録は行っていません");
+    expect(parseJson(res)).toMatchObject({
+      status: "similar",
+      song: { title: DRAFT.title, artist: DRAFT.artist, album: DRAFT.album },
+      similar_songs: [
+        { id: SONG_1, title: "夜に駆ける", artist: "YOASOBI", album: "THE BOOK", duration: "4:21" },
+      ],
+    });
+
+    vi.mocked(registerSong).mockResolvedValueOnce({ status: "ok", id: SONG_2 });
+    const forced = await runAddSongFromUrl(ctx, { ...input, allow_similar: true });
+    expect(vi.mocked(registerSong).mock.lastCall![1]).toMatchObject({ allowSimilar: true });
+    expect(parseJson(forced)).toMatchObject({ status: "ok", song: { id: SONG_2 } });
   });
 
   it("重複・要確認・見つからない・取得エラー・上限エラーをそれぞれ文で返す", async () => {
@@ -477,6 +521,7 @@ describe("add_song_from_url", () => {
       status: "ok",
       draft: DRAFT,
       duplicate: { id: SONG_1, title: "夜に駆ける" },
+      similar: [],
     });
     const dupRes = await runAddSongFromUrl(ctx, { url: "https://music.apple.com/jp/song/x/100" });
     expect(parseJson(dupRes).status).toBe("duplicate");
@@ -487,11 +532,12 @@ describe("add_song_from_url", () => {
       status: "ok",
       draft: DRAFT,
       duplicate: null,
+      similar: [],
       external: {
         service: "spotify",
         confidence: "needs_confirmation",
-        source: { draft: DRAFT, duplicate: null },
-        candidates: [{ draft: DRAFT, duplicate: null }],
+        source: { draft: DRAFT, duplicate: null, similar: [] },
+        candidates: [{ draft: DRAFT, duplicate: null, similar: [] }],
         itunesFailed: false,
       },
     });
@@ -505,10 +551,11 @@ describe("add_song_from_url", () => {
       status: "ok",
       draft: DRAFT,
       duplicate: null,
+      similar: [],
       external: {
         service: "spotify",
         confidence: "not_found",
-        source: { draft: DRAFT, duplicate: null },
+        source: { draft: DRAFT, duplicate: null, similar: [] },
         candidates: [],
         itunesFailed: false,
       },
@@ -522,10 +569,11 @@ describe("add_song_from_url", () => {
       status: "ok",
       draft: DRAFT,
       duplicate: null,
+      similar: [],
       external: {
         service: "spotify",
         confidence: "confident",
-        source: { draft: DRAFT, duplicate: null },
+        source: { draft: DRAFT, duplicate: null, similar: [] },
         candidates: [],
         itunesFailed: false,
       },
@@ -535,21 +583,36 @@ describe("add_song_from_url", () => {
     expect(parseJson(confidentRes)).toMatchObject({ status: "ok", song: { id: SONG_2, tags: [] } });
 
     // 登録時に上限エラー
-    vi.mocked(lookupSong).mockResolvedValueOnce({ status: "ok", draft: DRAFT, duplicate: null });
+    vi.mocked(lookupSong).mockResolvedValueOnce({
+      status: "ok",
+      draft: DRAFT,
+      duplicate: null,
+      similar: [],
+    });
     vi.mocked(registerSong).mockResolvedValueOnce({ status: "limit" });
     const limitRes = await runAddSongFromUrl(ctx, { url: "https://music.apple.com/jp/song/x/100" });
     expect(limitRes.isError).toBe(true);
     expect(limitRes.content[0].text).toContain("上限");
 
     // 登録時に重複・汎用エラー
-    vi.mocked(lookupSong).mockResolvedValueOnce({ status: "ok", draft: DRAFT, duplicate: null });
+    vi.mocked(lookupSong).mockResolvedValueOnce({
+      status: "ok",
+      draft: DRAFT,
+      duplicate: null,
+      similar: [],
+    });
     vi.mocked(registerSong).mockResolvedValueOnce({ status: "duplicate" });
     expect(
       parseJson(await runAddSongFromUrl(ctx, { url: "https://music.apple.com/jp/song/x/100" }))
         .status,
     ).toBe("duplicate");
 
-    vi.mocked(lookupSong).mockResolvedValueOnce({ status: "ok", draft: DRAFT, duplicate: null });
+    vi.mocked(lookupSong).mockResolvedValueOnce({
+      status: "ok",
+      draft: DRAFT,
+      duplicate: null,
+      similar: [],
+    });
     vi.mocked(registerSong).mockResolvedValueOnce({ status: "error", message: "保存失敗" });
     expect(
       (await runAddSongFromUrl(ctx, { url: "https://music.apple.com/jp/song/x/100" })).isError,

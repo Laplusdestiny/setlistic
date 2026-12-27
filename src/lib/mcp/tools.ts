@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { todayJst } from "@/lib/format";
+import { formatDuration, todayJst } from "@/lib/format";
 import { describeConditions, normalizeConditions, pickRandom } from "@/lib/search/conditions";
 import { analyzeEaseFlow, easeLabel } from "@/lib/setlists/ease-flow";
 import { getSetlist, listSetlists } from "@/lib/setlists/queries";
@@ -178,6 +178,12 @@ export const addSongFromUrlInputSchema = z.object({
     .max(30)
     .optional()
     .describe("登録時に付けるタグ名の配列（既存にない名前は新規作成）"),
+  allow_similar: z
+    .boolean()
+    .optional()
+    .describe(
+      "同じ曲かもしれない曲（曲名とアーティストが同じ）が登録済みでも登録するか。既定は false。結果が status: similar だったあと、ユーザーがそれでも登録すると答えたときだけ true にする",
+    ),
 });
 
 export const updateSongTagsInputSchema = z.object({
@@ -528,8 +534,27 @@ export async function runAddSongFromUrl(
     memo: "",
     tagIds,
     newTags,
+    allowSimilar: input.allow_similar === true,
   });
 
+  if (saved.status === "similar") {
+    return okResult(
+      `「${lookup.draft.title}」（${lookup.draft.artist}）と同じ曲かもしれない曲が、すでにセトリにあります（登録は行っていません）。登録済みの曲を伝えて、それでも登録するかをユーザーに確かめてください。登録するときは allow_similar を true にして、もう一度呼んでください。`,
+      {
+        status: "similar",
+        song: {
+          title: lookup.draft.title,
+          artist: lookup.draft.artist,
+          album: lookup.draft.album,
+          duration: formatDuration(lookup.draft.durationMs),
+        },
+        similar_songs: saved.songs.map(({ durationMs, ...s }) => ({
+          ...s,
+          duration: formatDuration(durationMs),
+        })),
+      },
+    );
+  }
   if (saved.status === "duplicate") {
     return okResult(`「${lookup.draft.title}」はすでにセトリに登録されています。`, {
       status: "duplicate",
@@ -907,7 +932,7 @@ export function registerSetlisticTools(server: McpServer) {
     {
       title: "URL から曲を登録する",
       description:
-        "Apple Music / Spotify / YouTube Music の曲 URL（共有テキスト可）から曲情報を取得してセトリに登録し、指定したタグを付けます。要確認の候補がある場合は自動登録せず候補を返します。",
+        "Apple Music / Spotify / YouTube Music の曲 URL（共有テキスト可）から曲情報を取得してセトリに登録し、指定したタグを付けます。要確認の候補がある場合は自動登録せず候補を返します。同じ曲かもしれない曲（別アルバムの同じ曲など）が登録済みの場合も、登録せずに知らせます。",
       inputSchema: addSongFromUrlInputSchema,
     },
     withAuth(runAddSongFromUrl),

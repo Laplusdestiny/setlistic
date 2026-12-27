@@ -44,6 +44,7 @@ const sourceDraft: SongDraft = {
 const cand = (draft: SongDraft, duplicate: Candidate["duplicate"] = null): Candidate => ({
   draft,
   duplicate,
+  similar: [],
 });
 
 function external(over: Partial<ExternalInfo>): ExternalInfo {
@@ -57,7 +58,7 @@ function external(over: Partial<ExternalInfo>): ExternalInfo {
   };
 }
 function ok(draft: SongDraft, ext: ExternalInfo, duplicate: Candidate["duplicate"] = null) {
-  return { status: "ok", draft, duplicate, external: ext } satisfies LookupResult;
+  return { status: "ok", draft, duplicate, similar: [], external: ext } satisfies LookupResult;
 }
 
 const tags = [
