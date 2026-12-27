@@ -59,6 +59,14 @@ CI（GitHub Actions）が、push と PR のたびに `npm run test:coverage` を
 - コミット前の検査（coverage-guard）：行カバレッジの最低ラインは 95%（`package.json` の `coverageGuard.target`）。Claude Code が `src/` などのコードをコミットするときに、フックが計測の記録を確かめる。`main` が 95% 以上のあいだは `main` の数字も下回れない。記録が無い・古いときは coverage-guard スキルで計測してからコミットする。計測中はマシンが重く、操作の多い画面のテストが既定の 5 秒で時間切れになることがあるため、計測のときだけ制限時間を 20 秒にしている（`coverageGuard.command`）。CI は落とさない
 - 計測の対象は `src/` の全ファイル（未テストの画面も数字に出す）。純粋関数（`src/lib`）は高い水準を保つ方針
 
+## npm のインストール時スクリプトの許可
+
+パッケージの追加・更新のあと、Vercel や CI のログに `npm warn install-scripts … not yet covered by allowScripts` が出たら、`package.json` の `allowScripts` に許可を足す。許可は版ごとなので、`esbuild` などの版が上がるたびに必要になる。
+
+1. `npx npm@11 install-scripts ls` で、許可していないスクリプトを見る
+2. `node_modules/<パッケージ>/` の `package.json` とスクリプトの中身を読み、問題がないか確かめる
+3. `npx npm@11 install-scripts approve <パッケージ>` で許可する（使わないものは `deny`）。`npx npm@11 install-scripts prune` で古い版の許可を消す
+
 ## Claude Code（GitHub Actions）
 
 Issue・PR のコメントに `@claude` と書くと、GitHub Actions 上で Claude Code が動き、質問への返答・レビュー・実装をする（`.github/workflows/claude.yml`、`anthropics/claude-code-action@v1`）。方針はリポジトリの `CLAUDE.md` を読んで従う。

@@ -52,5 +52,11 @@
   "coverageGuard": {
     "target": 95,
     "command": "npx --no-install vitest run --coverage --testTimeout=20000"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.18.20": true,
+    "unrs-resolver@1.12.2": true
   }
 }
