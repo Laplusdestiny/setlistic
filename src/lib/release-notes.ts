@@ -26,6 +26,20 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.22.0",
+    date: "2026-12-30",
+    changes: [
+      {
+        kind: "change",
+        text: "パソコンや iPad で、「レパートリー」の見出しの横に出ていた曲数をなくしました。曲数は、一覧のすぐ上で見られます",
+      },
+      {
+        kind: "fix",
+        text: "iPad を縦向きにしたとき、「レパートリー」の見出しが1文字ずつ縦に並んでしまうのを直しました。検索欄は見出しの下に広く表示します",
+      },
+    ],
+  },
+  {
     version: "0.21.0",
     date: "2026-12-27",
     changes: [
