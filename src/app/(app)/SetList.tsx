@@ -222,9 +222,7 @@ export function SetList({
           <BrandLogo size={28} />
           <h1>Setlistic</h1>
         </div>
-        <h1 className={styles.pcTitle}>
-          レパートリー <span>{songs.length}曲</span>
-        </h1>
+        <h1 className={styles.pcTitle}>レパートリー</h1>
 
         <div className={styles.headerActions}>
           {/* PC は左のサイドバーから開くので、スマホだけに出す */}

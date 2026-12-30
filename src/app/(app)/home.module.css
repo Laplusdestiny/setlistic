@@ -64,13 +64,6 @@
   white-space: nowrap;
 }
 
-.pcTitle span {
-  font-size: 14px;
-  line-height: 1;
-  font-weight: 400;
-  color: var(--color-ink-muted);
-}
-
 .headerActions {
   display: flex;
   align-items: center;

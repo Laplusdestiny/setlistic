@@ -104,6 +104,14 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("SetList: 一覧", () => {
+  it("見出しは「レパートリー」だけで、曲数は一覧の見出しの横にだけ出す", () => {
+    setup();
+    expect(screen.getByRole("heading", { level: 1, name: "レパートリー" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "SET LIST" })).getByText(/^2曲 ・ /),
+    ).toBeInTheDocument();
+  });
+
   it("曲・キー・タグ・一覧に出す項目を並べる", () => {
     setup();
     const rows = within(screen.getByRole("region", { name: "SET LIST" })).getAllByRole("listitem");
