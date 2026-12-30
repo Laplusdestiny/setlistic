@@ -57,11 +57,16 @@
   margin: 0;
   font-size: 22px;
   font-weight: 700;
-  flex: 1;
+  /* 右のボタンと高さをそろえる（読み込み中の表示から替わるときに、下がずれない） */
+  line-height: 44px;
+  /* 縮めない：日本語はどこでも改行できるので、縮むと1文字ずつ縦に並んでしまう */
+  flex: 1 0 auto;
+  white-space: nowrap;
 }
 
 .pcTitle span {
   font-size: 14px;
+  line-height: 1;
   font-weight: 400;
   color: var(--color-ink-muted);
 }
@@ -581,12 +586,9 @@
   .chips {
     padding: 0 32px 16px;
   }
+  /* サイドバーが出るので、iPad の縦向きなどでは1行に収まらない。検索欄は下の段に、幅いっぱいで置く */
   .searchBox {
-    flex: 0 1 380px;
-    order: 1;
-  }
-  .headerActions {
-    order: 2;
+    order: 3;
   }
   .summary {
     margin: 0 32px 12px;
@@ -640,6 +642,15 @@
 
 /* 幅が十分あるときは左に絞り込みパネル。狭いときは検索欄の「絞り込み」から /search へ */
 @media (min-width: 1180px) {
+  /* 見出し・検索欄・ボタンを1行に並べる。ボタンの文字が長いときは検索欄が縮む */
+  .searchBox {
+    flex: 100 1 240px;
+    max-width: 380px;
+    order: 1;
+  }
+  .headerActions {
+    order: 2;
+  }
   .filter {
     display: flex;
     flex-direction: column;
