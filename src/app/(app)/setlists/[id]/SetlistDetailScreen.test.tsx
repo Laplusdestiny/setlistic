@@ -439,104 +439,109 @@ describe("SetlistDetailScreen: 基本操作・流れ表示", () => {
     expect(deleteSetlistAction).toHaveBeenCalledWith(SL_ID);
   });
 
-  it("各アクション失敗時にエラーを表示し、楽観更新を元に戻す", async () => {
-    const user = userEvent.setup();
+  // 処理中はボタンを押せないので、失敗は操作を1つずつ、別の描画で確かめる
+  describe("失敗したらエラーを出し、先に変えた表示を元に戻す", () => {
     const err = { status: "error" as const, message: "失敗しました" };
-    vi.mocked(reorderSetlistItemsAction).mockResolvedValue(err);
-    vi.mocked(removeSetlistItemAction).mockResolvedValue(err);
-    vi.mocked(toggleSetlistItemSungAction).mockResolvedValue(err);
-    vi.mocked(resetSetlistSungAction).mockResolvedValue(err);
-    vi.mocked(recordSetlistSingAction).mockResolvedValue(err);
-    vi.mocked(addSetlistItemsAction).mockResolvedValue(err);
-    vi.mocked(updateSetlistAction).mockResolvedValue(err);
-    vi.mocked(duplicateSetlistAction).mockResolvedValue(err);
-    vi.mocked(setSetlistArchivedAction).mockResolvedValue(err);
-    vi.mocked(deleteSetlistAction).mockResolvedValue(err);
+    const open = () =>
+      render(
+        <SetlistDetailScreen
+          setlist={mkSetlist([
+            mkItem({ itemId: "i1", position: 0, songId: "s1", title: "夜に駆ける", sung: true }),
+            mkItem({ itemId: "i2", position: 1, songId: "s2", title: "群青", sung: false }),
+          ])}
+          allSongs={allSongs}
+          allTags={allTags}
+          today="2026-12-18"
+        />,
+      );
+    const press = (name: string | RegExp) => userEvent.click(screen.getByRole("button", { name }));
+    const expectError = async () =>
+      expect(await screen.findByRole("alert")).toHaveTextContent("失敗しました");
 
-    const items = [
-      mkItem({ itemId: "i1", position: 0, songId: "s1", title: "夜に駆ける", sung: true }),
-      mkItem({ itemId: "i2", position: 1, songId: "s2", title: "群青", sung: false }),
-    ];
-    render(
-      <SetlistDetailScreen
-        setlist={mkSetlist(items)}
-        allSongs={allSongs}
-        allTags={allTags}
-        today="2026-12-18"
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: "群青 を1つ上へ" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("失敗しました");
-
-    await user.click(screen.getByRole("checkbox", { name: /群青 を歌い済みにする/ }));
-    await user.click(screen.getByRole("button", { name: "チェックをすべて外す" }));
-    await vi.waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "夜に駆ける をセットリストから外す" }),
-      ).toBeEnabled(),
-    );
-    await user.click(screen.getByRole("button", { name: "夜に駆ける をセットリストから外す" }));
-    await vi.waitFor(() =>
-      expect(screen.getByRole("link", { name: /夜に駆ける/ })).toBeInTheDocument(),
-    );
-
-    await user.click(screen.getAllByRole("button", { name: "今日歌った！" })[0]);
-
-    // 曲追加失敗
-    await user.click(screen.getByRole("button", { name: "＋ 曲を追加" }));
-    const dialog = screen.getByRole("dialog", { name: "セットリストに曲を追加" });
-    await user.click(within(dialog).getByLabelText(/アイドル/));
-    await user.click(within(dialog).getByRole("button", { name: "選択した 1 曲を追加" }));
-
-    // 編集・複製・アーカイブ・削除失敗
-    await user.click(screen.getByText("操作"));
-    await user.click(screen.getByRole("button", { name: "タイトル・予定日を編集" }));
-    await user.click(screen.getByRole("button", { name: "保存" }));
-    await user.click(screen.getByRole("button", { name: "このセットリストを複製" }));
-    await user.click(screen.getByRole("button", { name: "アーカイブする" }));
-    await user.click(screen.getByRole("button", { name: "セットリストを削除" }));
-    const delDialog = screen.getByRole("dialog", { name: "セットリストを削除しますか？" });
-    await user.click(within(delDialog).getByRole("button", { name: "削除する" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("失敗しました");
-  });
-
-  // 上のテストは続けて操作するので、前の処理が終わる前のクリックは効かないことがある。
-  // 元に戻す処理とエラー表示は、操作を1つに絞って確かめる
-  it("「今日歌った！」に失敗したら、歌い済みにした表示を元に戻す", async () => {
-    vi.mocked(recordSetlistSingAction).mockResolvedValue({
-      status: "error",
-      message: "記録できませんでした",
+    it("並べ替え", async () => {
+      vi.mocked(reorderSetlistItemsAction).mockResolvedValue(err);
+      open();
+      await press("群青 を1つ上へ");
+      await expectError();
+      expect(screen.getByRole("button", { name: "夜に駆ける を1つ上へ" })).toBeDisabled();
     });
-    render(
-      <SetlistDetailScreen
-        setlist={mkSetlist([mkItem({ itemId: "i1", songId: "s1", title: "群青", sung: false })])}
-        allSongs={allSongs}
-        allTags={allTags}
-        today="2026-12-18"
-      />,
-    );
-    await userEvent.click(screen.getByRole("button", { name: "今日歌った！" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("記録できませんでした");
-    expect(screen.getByRole("checkbox", { name: /群青 を歌い済みにする/ })).not.toBeChecked();
-  });
 
-  it("アーカイブに失敗したらエラーを出す", async () => {
-    vi.mocked(setSetlistArchivedAction).mockResolvedValue({
-      status: "error",
-      message: "アーカイブできませんでした",
+    it("歌い済みのチェック", async () => {
+      vi.mocked(toggleSetlistItemSungAction).mockResolvedValue(err);
+      open();
+      await userEvent.click(screen.getByRole("checkbox", { name: /群青 を歌い済みにする/ }));
+      await expectError();
+      expect(screen.getByRole("checkbox", { name: /群青 を歌い済みにする/ })).not.toBeChecked();
     });
-    render(
-      <SetlistDetailScreen
-        setlist={mkSetlist([])}
-        allSongs={allSongs}
-        allTags={allTags}
-        today="2026-12-18"
-      />,
-    );
-    await userEvent.click(screen.getByText("操作"));
-    await userEvent.click(screen.getByRole("button", { name: "アーカイブする" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("アーカイブできませんでした");
+
+    it("チェックをすべて外す", async () => {
+      vi.mocked(resetSetlistSungAction).mockResolvedValue(err);
+      open();
+      await press("チェックをすべて外す");
+      await expectError();
+      expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(1);
+    });
+
+    it("曲を外す", async () => {
+      vi.mocked(removeSetlistItemAction).mockResolvedValue(err);
+      open();
+      await press("夜に駆ける をセットリストから外す");
+      await expectError();
+      expect(screen.getByRole("link", { name: /夜に駆ける/ })).toBeInTheDocument();
+    });
+
+    it("今日歌った！", async () => {
+      vi.mocked(recordSetlistSingAction).mockResolvedValue(err);
+      open();
+      await userEvent.click(screen.getAllByRole("button", { name: "今日歌った！" }).at(-1)!);
+      await expectError();
+      expect(screen.getByRole("checkbox", { name: /群青 を歌い済みにする/ })).not.toBeChecked();
+    });
+
+    it("曲の追加", async () => {
+      vi.mocked(addSetlistItemsAction).mockResolvedValue(err);
+      open();
+      await press("＋ 曲を追加");
+      const dialog = screen.getByRole("dialog", { name: "セットリストに曲を追加" });
+      await userEvent.click(within(dialog).getByLabelText(/アイドル/));
+      await userEvent.click(within(dialog).getByRole("button", { name: "選択した 1 曲を追加" }));
+      await expectError();
+    });
+
+    it("タイトル・予定日の編集", async () => {
+      vi.mocked(updateSetlistAction).mockResolvedValue(err);
+      open();
+      await userEvent.click(screen.getByText("操作"));
+      await press("タイトル・予定日を編集");
+      await press("保存");
+      await expectError();
+    });
+
+    it("複製", async () => {
+      vi.mocked(duplicateSetlistAction).mockResolvedValue(err);
+      open();
+      await userEvent.click(screen.getByText("操作"));
+      await press("このセットリストを複製");
+      await expectError();
+    });
+
+    it("アーカイブ", async () => {
+      vi.mocked(setSetlistArchivedAction).mockResolvedValue(err);
+      open();
+      await userEvent.click(screen.getByText("操作"));
+      await press("アーカイブする");
+      await expectError();
+    });
+
+    it("削除", async () => {
+      vi.mocked(deleteSetlistAction).mockResolvedValue(err);
+      open();
+      await userEvent.click(screen.getByText("操作"));
+      await press("セットリストを削除");
+      const dialog = screen.getByRole("dialog", { name: "セットリストを削除しますか？" });
+      await userEvent.click(within(dialog).getByRole("button", { name: "削除する" }));
+      await expectError();
+    });
   });
 });
 
