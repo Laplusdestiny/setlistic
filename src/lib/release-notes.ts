@@ -26,6 +26,20 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.23.0",
+    date: "2026-12-31",
+    changes: [
+      {
+        kind: "change",
+        text: "ヘルプを見やすくしました。スマホでは見出しを押すと中身が開き、パソコンや iPad では、横の目次でいま読んでいるところが分かります",
+      },
+      {
+        kind: "change",
+        text: "ヘルプの「曲の編集と歌唱記録」に、曲の画面・「今日歌った！」・振り返りの説明をまとめました",
+      },
+    ],
+  },
+  {
     version: "0.22.1",
     date: "2026-12-31",
     changes: [
