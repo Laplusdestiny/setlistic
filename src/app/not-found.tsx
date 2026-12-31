@@ -11,7 +11,7 @@ export default function NotFound() {
       <p>URLが違うか、削除された曲・ページかもしれません。</p>
       <div className={styles.buttons}>
         <Link href="/" className={styles.primary}>
-          セトリに戻る
+          レパートリーに戻る
         </Link>
       </div>
     </main>

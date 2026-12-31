@@ -80,7 +80,7 @@ type Progress = { kind: "lookup" | "save"; done: number; total: number };
 
 const PROGRESS_LABELS = {
   lookup: { name: "曲情報の取得", text: "曲情報を取得中…" },
-  save: { name: "セトリへの追加", text: "セトリに追加中…" },
+  save: { name: "レパートリーへの追加", text: "レパートリーに追加中…" },
 } as const;
 
 function ProgressBar({ kind, done, total }: Progress) {
@@ -283,7 +283,7 @@ export function BulkAdd({ groups, tags, defaultTagIds, remaining }: Props) {
             disabled={busy || checked.size === 0 || overLimit}
             onClick={saveChecked}
           >
-            {progress?.kind === "save" ? "保存中…" : `選んだ${checked.size}曲をセトリに追加`}
+            {progress?.kind === "save" ? "保存中…" : `選んだ${checked.size}曲をレパートリーに追加`}
           </button>
           {progress?.kind === "save" && <ProgressBar {...progress} />}
         </>
@@ -296,7 +296,7 @@ export function BulkAdd({ groups, tags, defaultTagIds, remaining }: Props) {
             `（${saved.filter((s) => s.status !== "ok").length}曲は登録済み、または保存できませんでした）`}
           {saved.some((s) => s.status === "limit") &&
             " 曲数の上限に達したため、残りは登録していません。"}{" "}
-          <Link href="/">セトリを見る</Link>
+          <Link href="/">レパートリーを見る</Link>
           {saved.some((s) => s.id) && (
             <>
               {" ／ "}

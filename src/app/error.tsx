@@ -27,7 +27,7 @@ export default function RouteError({
           もう一度試す
         </button>
         <Link href="/" className={styles.secondary}>
-          セトリに戻る
+          レパートリーに戻る
         </Link>
       </div>
       {error.digest && <small>エラー番号：{error.digest}</small>}

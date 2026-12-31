@@ -70,7 +70,7 @@ describe("SongPageView", () => {
     back.mockReset();
   });
 
-  it("セトリから開いていなければ、戻るはセトリへのリンク。削除したらセトリへ戻る", async () => {
+  it("レパートリーから開いていなければ、戻るはレパートリーへのリンク。削除したらレパートリーへ戻る", async () => {
     view();
     const link = screen.getByRole("link", { name: "戻る" });
     expect(link).toHaveAttribute("href", "/");

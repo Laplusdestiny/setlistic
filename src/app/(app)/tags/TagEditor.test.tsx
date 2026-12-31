@@ -43,11 +43,11 @@ function setup(t = tag, tags = [tag, other]) {
 }
 
 describe("TagEditor", () => {
-  it("見出し・曲数・セトリへのリンク。閉じる", async () => {
+  it("見出し・曲数・レパートリーへのリンク。閉じる", async () => {
     const { onClose } = setup();
     expect(screen.getByRole("heading", { name: "#十八番 を編集" })).toBeInTheDocument();
     expect(screen.getByText("このタグの曲（5曲）")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "セトリでこのタグを開く" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "レパートリーでこのタグを開く" })).toHaveAttribute(
       "href",
       "/?t=t1",
     );

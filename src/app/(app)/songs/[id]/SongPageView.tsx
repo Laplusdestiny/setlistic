@@ -37,7 +37,7 @@ export function SongPageView({
   editing = false,
 }: Props) {
   const router = useRouter();
-  // セトリ（検索・絞り込みの結果）から開いた曲なら、その一覧へ戻る。sessionStorage はサーバーで読めないので、描画後に読む
+  // レパートリー（検索・絞り込みの結果）から開いた曲なら、その一覧へ戻る。sessionStorage はサーバーで読めないので、描画後に読む
   const returnHref = useSyncExternalStore(
     noSubscribe,
     () => songReturnHref(song.id),

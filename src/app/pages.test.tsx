@@ -88,7 +88,7 @@ const tagRows = {
 };
 
 describe("HomePage", () => {
-  it("読み込み中はセトリの骨組みを出す", () => {
+  it("読み込み中はレパートリーの骨組みを出す", () => {
     const page = HomePage({ searchParams: params({}) });
     const html = renderToStaticMarkup((page.props as { fallback: ReactElement }).fallback);
     expect(html).toContain('role="status"');
@@ -537,6 +537,23 @@ describe("静的なページ・レイアウト", () => {
     expect(html).toContain("YouTube Music");
   });
 
+  it("ヘルプの説明を、いまの画面と用語に合わせる", () => {
+    const html = renderToStaticMarkup(HelpPage());
+    const usage = html.slice(0, html.indexOf('id="releases"'));
+    // 全曲の一覧は「レパートリー」。「セトリ」は使わない（更新履歴の過去の文は除く）
+    expect(usage).not.toContain("セトリ");
+    expect(usage).toContain("下のタブバーの「レパートリー」が「上へ」に替わります");
+    expect(usage).not.toContain("ジャケット画像を表示しない");
+    expect(usage).toContain("ジャケット画像は、曲の画面にだけ出ます");
+    expect(usage).toContain("セットリストを作る・見る・曲を足す・並べ替える");
+    expect(usage).toContain("曲・タグ・カスタム項目・歌唱記録・セットリストを書き出せます");
+  });
+
+  it("困りごとのリンクは、読み上げで行き先が分かる", () => {
+    const html = renderToStaticMarkup(HelpPage());
+    expect(html).toContain('くわしく<span class="visually-hidden">：ログインできない</span>');
+  });
+
   it("ヘルプの末尾に更新履歴を出し、古いものは畳む", () => {
     const html = renderToStaticMarkup(HelpPage());
     expect(html).toContain('href="#releases"');
@@ -548,7 +565,7 @@ describe("静的なページ・レイアウト", () => {
     expect(html).toContain("最初の公開");
   });
 
-  it("404 はセトリへのリンク", () => {
+  it("404 はレパートリーへのリンク", () => {
     expect(renderToStaticMarkup(NotFound())).toContain('href="/"');
   });
 

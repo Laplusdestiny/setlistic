@@ -544,6 +544,12 @@
   .page[data-step="confirm"] .inputPanel {
     display: none;
   }
+  /* 「レパートリーに追加」が折り返さないように、文字の長さに応じて幅を分ける */
+  .footer > * {
+    flex: 1 0 auto;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
 }
 
 /* PC：左にURL取得、右にタグとメモ */

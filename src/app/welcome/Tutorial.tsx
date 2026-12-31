@@ -283,7 +283,7 @@ function DoneStep({
       <main className={styles.body}>
         <p className={styles.kicker}>TRACK 01 ADDED</p>
         <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
-          セトリの1曲目が
+          レパートリーの1曲目が
           <br />
           できました
         </h1>

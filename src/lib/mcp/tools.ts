@@ -481,7 +481,7 @@ export async function runAddSongFromUrl(
 
   if (lookup.duplicate) {
     return okResult(
-      `「${lookup.duplicate.title}」はすでにセトリに登録されています（登録は行っていません）。`,
+      `「${lookup.duplicate.title}」はすでにレパートリーに登録されています（登録は行っていません）。`,
       {
         status: "duplicate",
         existing_song: lookup.duplicate,
@@ -539,7 +539,7 @@ export async function runAddSongFromUrl(
 
   if (saved.status === "similar") {
     return okResult(
-      `「${lookup.draft.title}」（${lookup.draft.artist}）と同じ曲かもしれない曲が、すでにセトリにあります（登録は行っていません）。登録済みの曲を伝えて、それでも登録するかをユーザーに確かめてください。登録するときは allow_similar を true にして、もう一度呼んでください。`,
+      `「${lookup.draft.title}」（${lookup.draft.artist}）と同じ曲かもしれない曲が、すでにレパートリーにあります（登録は行っていません）。登録済みの曲を伝えて、それでも登録するかをユーザーに確かめてください。登録するときは allow_similar を true にして、もう一度呼んでください。`,
       {
         status: "similar",
         song: {
@@ -556,7 +556,7 @@ export async function runAddSongFromUrl(
     );
   }
   if (saved.status === "duplicate") {
-    return okResult(`「${lookup.draft.title}」はすでにセトリに登録されています。`, {
+    return okResult(`「${lookup.draft.title}」はすでにレパートリーに登録されています。`, {
       status: "duplicate",
     });
   }
@@ -569,16 +569,19 @@ export async function runAddSongFromUrl(
     return errorResult(saved.message, { status: "error" });
   }
 
-  return okResult(`「${lookup.draft.title}」（${lookup.draft.artist}）をセトリに登録しました。`, {
-    status: "ok",
-    song: {
-      id: saved.id,
-      title: lookup.draft.title,
-      artist: lookup.draft.artist,
-      song_key: 0,
-      tags: wantedTags,
+  return okResult(
+    `「${lookup.draft.title}」（${lookup.draft.artist}）をレパートリーに登録しました。`,
+    {
+      status: "ok",
+      song: {
+        id: saved.id,
+        title: lookup.draft.title,
+        artist: lookup.draft.artist,
+        song_key: 0,
+        tags: wantedTags,
+      },
     },
-  });
+  );
 }
 
 export async function runUpdateSongTags(
@@ -875,9 +878,9 @@ export function registerSetlisticTools(server: McpServer) {
   server.registerTool(
     "search_songs",
     {
-      title: "セトリの曲を検索する",
+      title: "レパートリーの曲を検索する",
       description:
-        "自分のセトリから曲を検索します。キーワード・含めるタグ・除外するタグ・並び順で絞り込めます。削除や編集はできません。",
+        "自分のレパートリーから曲を検索します。キーワード・含めるタグ・除外するタグ・並び順で絞り込めます。削除や編集はできません。",
       inputSchema: searchSongsInputSchema,
     },
     withAuth(runSearchSongs),
@@ -899,7 +902,7 @@ export function registerSetlisticTools(server: McpServer) {
     {
       title: "タグ一覧を見る",
       description:
-        "自分のセトリにあるタグの一覧（グループ名・曲数・別名）を取得します。タグの削除やグループ編集はできません。",
+        "自分のレパートリーにあるタグの一覧（グループ名・曲数・別名）を取得します。タグの削除やグループ編集はできません。",
       inputSchema: emptyInputSchema,
     },
     withAuth(runListTags),
@@ -932,7 +935,7 @@ export function registerSetlisticTools(server: McpServer) {
     {
       title: "URL から曲を登録する",
       description:
-        "Apple Music / Spotify / YouTube Music の曲 URL（共有テキスト可）から曲情報を取得してセトリに登録し、指定したタグを付けます。要確認の候補がある場合は自動登録せず候補を返します。同じ曲かもしれない曲（別アルバムの同じ曲など）が登録済みの場合も、登録せずに知らせます。",
+        "Apple Music / Spotify / YouTube Music の曲 URL（共有テキスト可）から曲情報を取得してレパートリーに登録し、指定したタグを付けます。要確認の候補がある場合は自動登録せず候補を返します。同じ曲かもしれない曲（別アルバムの同じ曲など）が登録済みの場合も、登録せずに知らせます。",
       inputSchema: addSongFromUrlInputSchema,
     },
     withAuth(runAddSongFromUrl),

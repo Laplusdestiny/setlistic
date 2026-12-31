@@ -55,7 +55,7 @@ describe("rememberSongReturn / songReturnHref", () => {
     expect(songReturnHref("s20")).toBe("/?q=20");
   });
 
-  it("セトリ以外の URL は覚えない", () => {
+  it("レパートリー以外の URL は覚えない", () => {
     rememberSongReturn("s1", "/search?q=yoru");
     expect(songReturnHref("s1")).toBeNull();
   });
