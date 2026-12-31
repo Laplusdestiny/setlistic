@@ -159,9 +159,11 @@ describe("AddSong: URL から", () => {
       duplicate: { id: "s1", title: "夜に駆ける" },
       similar: [],
     });
-    expect(await screen.findByRole("alert")).toHaveTextContent("すでにセトリに登録されています");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "すでにレパートリーに登録されています",
+    );
     // 取得の非同期トランジションが終わるまで、ボタンは「保存中…」のまま。名前が戻るのを待つ
-    expect(await screen.findByRole("button", { name: "セトリに追加" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "レパートリーに追加" })).toBeDisabled();
   });
 
   it("戻るで入力に戻る", async () => {
@@ -173,7 +175,7 @@ describe("AddSong: URL から", () => {
 });
 
 describe("AddSong: 保存", () => {
-  it("キー・メモ・項目・タグを付けて保存し、セトリへ戻る", async () => {
+  it("キー・メモ・項目・タグを付けて保存し、レパートリーへ戻る", async () => {
     vi.mocked(saveSongAction).mockResolvedValue({ status: "ok", id: "new" });
     setup();
     await fetchFromUrl();
@@ -189,7 +191,7 @@ describe("AddSong: 保存", () => {
     await userEvent.click(screen.getByRole("button", { name: "曲名・アーティストを修正" }));
     await userEvent.type(screen.getByLabelText("アーティスト"), "!");
     await userEvent.type(screen.getByLabelText("曲名"), "?");
-    await userEvent.click(screen.getByRole("button", { name: "セトリに追加" }));
+    await userEvent.click(screen.getByRole("button", { name: "レパートリーに追加" }));
 
     expect(saveSongAction).toHaveBeenCalledWith({
       draft: draft({ title: "夜に駆ける?", artist: "YOASOBI!" }),
@@ -206,12 +208,12 @@ describe("AddSong: 保存", () => {
 
   // cacheComponents では画面が Activity で隠されるだけで state が残る。
   // 次に開いたとき前の曲の確認画面が出ないよう、移動前に入力を空に戻す（Issue #28）
-  it("セトリに追加したあとは入力を空に戻してから移動する", async () => {
+  it("レパートリーに追加したあとは入力を空に戻してから移動する", async () => {
     vi.mocked(saveSongAction).mockResolvedValue({ status: "ok", id: "new" });
     setup();
     await fetchFromUrl();
     await userEvent.type(await screen.findByLabelText("メモ"), "低め");
-    await userEvent.click(await screen.findByRole("button", { name: "セトリに追加" }));
+    await userEvent.click(await screen.findByRole("button", { name: "レパートリーに追加" }));
     await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/"), { timeout: 3000 });
     // reset と移動は同じトランジションの中で呼ばれる。push はモックなので先に記録され、
     // 画面の再描画はそのあとに確定するため、見出しは findBy で待つ
@@ -242,13 +244,13 @@ describe("AddSong: 保存", () => {
 
   it.each([
     [{ status: "limit" }, "上限（500曲）に達しました"],
-    [{ status: "duplicate" }, "すでにセトリに登録されています"],
+    [{ status: "duplicate" }, "すでにレパートリーに登録されています"],
     [{ status: "error", message: "保存できませんでした" }, "保存できませんでした"],
   ] as const)("保存の結果 %o を表示する", async (res, text) => {
     vi.mocked(saveSongAction).mockResolvedValue(res as never);
     setup();
     await fetchFromUrl();
-    await userEvent.click(await screen.findByRole("button", { name: "セトリに追加" }));
+    await userEvent.click(await screen.findByRole("button", { name: "レパートリーに追加" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
   });
 
@@ -256,7 +258,7 @@ describe("AddSong: 保存", () => {
     vi.mocked(saveSongAction).mockResolvedValue({ status: "limit" });
     setup({ quota: null });
     await fetchFromUrl();
-    await userEvent.click(await screen.findByRole("button", { name: "セトリに追加" }));
+    await userEvent.click(await screen.findByRole("button", { name: "レパートリーに追加" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("上限（0曲）");
   });
 });
@@ -281,7 +283,7 @@ describe("AddSong: 同じ曲かもしれない曲が登録済みのとき", () =
     expect(item).toHaveTextContent("YOASOBI ／ 夜に駆ける - Single");
     expect(item).toHaveTextContent("登録する曲より12秒短い");
 
-    expect(screen.queryByRole("button", { name: "セトリに追加" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "レパートリーに追加" })).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "それでも登録する" }));
     expect(lastSaved()).toMatchObject({ draft: { title: "夜に駆ける" }, allowSimilar: true });
     expect(router.push).toHaveBeenCalledWith("/");
@@ -307,7 +309,7 @@ describe("AddSong: 同じ曲かもしれない曲が登録済みのとき", () =
     await userEvent.click(screen.getByRole("button", { name: /手入力/ }));
     await userEvent.type(screen.getByLabelText("曲名"), "夜に駆ける");
     await userEvent.type(screen.getByLabelText("アーティスト"), "YOASOBI");
-    await userEvent.click(screen.getByRole("button", { name: "セトリに追加" }));
+    await userEvent.click(screen.getByRole("button", { name: "レパートリーに追加" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("同じ曲かもしれません");
     expect(alert).toHaveFocus();
@@ -329,7 +331,7 @@ describe("AddSong: 同じ曲かもしれない曲が登録済みのとき", () =
     await userEvent.click(await screen.findByRole("button", { name: "曲名・アーティストを修正" }));
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
     expect(screen.queryByRole("alert")).toBeNull();
-    await userEvent.click(await screen.findByRole("button", { name: "セトリに追加" }));
+    await userEvent.click(await screen.findByRole("button", { name: "レパートリーに追加" }));
     expect(lastSaved()).toMatchObject({ allowSimilar: false });
   });
 });
@@ -339,7 +341,7 @@ describe("AddSong: その他の登録方法", () => {
     setup({ fields: [] });
     await userEvent.click(screen.getByRole("button", { name: /手入力/ }));
     expect(screen.queryByText("Apple Music から取得")).toBeNull();
-    const add = screen.getByRole("button", { name: "セトリに追加" });
+    const add = screen.getByRole("button", { name: "レパートリーに追加" });
     expect(add).toBeDisabled();
     await userEvent.type(screen.getByLabelText("曲名"), "自作曲");
     await userEvent.type(screen.getByLabelText("アーティスト"), "自分");
@@ -396,7 +398,7 @@ describe("AddSong: その他の登録方法", () => {
     await userEvent.click(screen.getByRole("button", { name: /手入力/ }));
     await userEvent.type(screen.getByLabelText("曲名"), "a");
     await userEvent.type(screen.getByLabelText("アーティスト"), "b");
-    expect(screen.getByRole("button", { name: "セトリに追加" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "レパートリーに追加" })).toBeDisabled();
   });
 
   it("共有から開いたときは URL が入った状態", () => {
@@ -543,7 +545,7 @@ describe("BulkAdd", () => {
     await userEvent.click(screen.getByRole("button", { name: "#アニソン" }));
     await userEvent.type(screen.getByLabelText("新しいタグ"), "十八番{Enter}新{Enter}消{Enter}");
     await userEvent.click(screen.getByRole("button", { name: "#消（新規タグ）を外す" }));
-    await userEvent.click(screen.getByRole("button", { name: "選んだ1曲をセトリに追加" }));
+    await userEvent.click(screen.getByRole("button", { name: "選んだ1曲をレパートリーに追加" }));
     const status = await screen.findByRole("status");
     expect(saveBulkItemAction).toHaveBeenCalledWith(
       draft({ appleTrackId: 1, title: "A" }),
@@ -590,7 +592,7 @@ describe("BulkAdd", () => {
     expect(rows[3]).toHaveTextContent("同じ曲が登録済みかもしれません。登録するなら選んでください");
 
     await userEvent.click(box(0));
-    await userEvent.click(screen.getByRole("button", { name: "選んだ2曲をセトリに追加" }));
+    await userEvent.click(screen.getByRole("button", { name: "選んだ2曲をレパートリーに追加" }));
     expect(await screen.findByRole("status")).toHaveTextContent("2曲を追加しました。");
   });
 
@@ -626,11 +628,13 @@ describe("BulkAdd", () => {
     const area = setupBulk();
     fireEvent.change(area, { target: { value: `${apple(1)} ${apple(2)}` } });
     await userEvent.click(screen.getByRole("button", { name: "2件の曲情報を取得" }));
-    await userEvent.click(await screen.findByRole("button", { name: "選んだ2曲をセトリに追加" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "選んだ2曲をレパートリーに追加" }),
+    );
 
-    const bar = screen.getByRole("progressbar", { name: "セトリへの追加" });
+    const bar = screen.getByRole("progressbar", { name: "レパートリーへの追加" });
     expect(bar).toHaveAttribute("value", "0");
-    expect(screen.getByText("セトリに追加中… 0 / 2")).toBeInTheDocument();
+    expect(screen.getByText("レパートリーに追加中… 0 / 2")).toBeInTheDocument();
     await act(async () => first.resolve({ title: "A", status: "ok", id: "id-a" }));
     expect(await screen.findByRole("status")).toHaveTextContent("2曲を追加しました。");
     expect(screen.queryByRole("progressbar")).toBeNull();
@@ -648,7 +652,7 @@ describe("BulkAdd", () => {
     expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([false, true]);
     expect(screen.getByText(/通信/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "選んだ1曲をセトリに追加" }));
+    await userEvent.click(screen.getByRole("button", { name: "選んだ1曲をレパートリーに追加" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
       "0曲を追加しました。（1曲は登録済み、または保存できませんでした）",
     );
@@ -660,12 +664,12 @@ describe("BulkAdd", () => {
     fireEvent.change(area, { target: { value: `${apple(1)} ${apple(2)}` } });
     await userEvent.click(screen.getByRole("button", { name: "2件の曲情報を取得" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("あと1曲です");
-    expect(screen.getByRole("button", { name: "選んだ2曲をセトリに追加" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "選んだ2曲をレパートリーに追加" })).toBeDisabled();
     const [a, b] = screen.getAllByRole("checkbox");
     await userEvent.click(a);
     expect(screen.queryByRole("alert")).toBeNull();
     await userEvent.click(b);
-    expect(screen.getByRole("button", { name: "選んだ0曲をセトリに追加" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "選んだ0曲をレパートリーに追加" })).toBeDisabled();
   });
 
   it("21件以上は先頭20件だけ取得し、案内を出す", () => {
@@ -684,7 +688,9 @@ describe("BulkAdd", () => {
     const area = setupBulk();
     fireEvent.change(area, { target: { value: `${apple(1)} ${apple(2)} ${apple(3)}` } });
     await userEvent.click(screen.getByRole("button", { name: "3件の曲情報を取得" }));
-    await userEvent.click(await screen.findByRole("button", { name: "選んだ3曲をセトリに追加" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "選んだ3曲をレパートリーに追加" }),
+    );
     const status = await screen.findByRole("status");
     expect(saveBulkItemAction).toHaveBeenCalledTimes(2);
     expect(status).toHaveTextContent(

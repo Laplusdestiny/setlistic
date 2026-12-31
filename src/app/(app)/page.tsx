@@ -16,7 +16,7 @@ import { TUTORIAL_PATH } from "@/lib/tutorial";
 import { HomeSkeleton } from "./HomeSkeleton";
 import { SetList } from "./SetList";
 
-export const metadata: Metadata = { title: "セトリ" };
+export const metadata: Metadata = { title: "レパートリー" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 

@@ -206,7 +206,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
   }
 
   /**
-   * セトリへ戻る。cacheComponents ではこの画面は Activity で隠されるだけで state が残るため、
+   * レパートリーへ戻る。cacheComponents ではこの画面は Activity で隠されるだけで state が残るため、
    * 入力を空に戻してから移動する（次に開いたとき前の曲の確認画面が出ないように。Issue #28）
    */
   function leave() {
@@ -515,7 +515,7 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                   {duplicate && (
                     <p role="alert" className={styles.warn}>
                       「{duplicate.title}
-                      」はすでにセトリに登録されています。重複して登録することはできません。
+                      」はすでにレパートリーに登録されています。重複して登録することはできません。
                     </p>
                   )}
 
@@ -610,7 +610,11 @@ export function AddSong({ initialUrl, groups, tags, defaultTagIds, fields, quota
                 disabled={!canSave}
                 onClick={() => save(false)}
               >
-                {pending ? "保存中…" : similar.length > 0 ? "それでも登録する" : "セトリに追加"}
+                {pending
+                  ? "保存中…"
+                  : similar.length > 0
+                    ? "それでも登録する"
+                    : "レパートリーに追加"}
               </button>
             </div>
           )}

@@ -86,10 +86,11 @@ async function ConsentLoader({ searchParams }: { searchParams: Search }) {
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>このアプリができること</h2>
         <ul className={styles.list}>
-          <li>セトリの曲・タグ・保存した検索を見る</li>
+          <li>レパートリーの曲・タグ・保存した検索を見る</li>
           <li>URL から曲を登録する</li>
           <li>曲にタグを付け外しする</li>
           <li>歌唱記録を残す</li>
+          <li>セットリストを作る・見る・曲を足す・並べ替える</li>
         </ul>
         <p className={styles.note}>
           <strong>曲やタグの削除、アカウントの操作はできません。</strong>

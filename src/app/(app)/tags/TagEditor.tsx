@@ -208,7 +208,7 @@ export function TagEditor({ tag, tags, groups, onClose }: Props) {
       <div className={styles.field}>
         <span>このタグの曲（{tag.count}曲）</span>
         <Link href={conditionsToHref({ ...EMPTY_CONDITIONS, include: [tag.id] })}>
-          セトリでこのタグを開く
+          レパートリーでこのタグを開く
         </Link>
       </div>
 

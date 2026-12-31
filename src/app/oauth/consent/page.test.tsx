@@ -92,6 +92,7 @@ describe("OAuthConsentPage", () => {
       screen.getByRole("heading", { name: "Claude に Setlistic へのアクセスを許可しますか？" }),
     ).toBeInTheDocument();
     expect(screen.getByText("claude.ai")).toBeInTheDocument();
+    expect(screen.getByText("セットリストを作る・見る・曲を足す・並べ替える")).toBeInTheDocument();
     expect(screen.getByText(/曲やタグの削除、アカウントの操作はできません/)).toBeInTheDocument();
     expect(screen.getByText(/singer@example\.com/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "許可する" })).toBeInTheDocument();

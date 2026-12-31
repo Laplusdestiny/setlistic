@@ -1,4 +1,4 @@
-/* セトリの読み込み中の表示（HomeSkeleton）。見た目は home.module.css の部品をそのまま使い、
+/* レパートリーの読み込み中の表示（HomeSkeleton）。見た目は home.module.css の部品をそのまま使い、
    ここではグレーのバーと、最初に重ねるアイコンの層だけを定義する */
 .root {
   position: relative;

@@ -250,9 +250,12 @@ describe("TagsScreen: 管理", () => {
     await userEvent.click(within(box).getByRole("button", { name: "＋ 新しいグループ" }));
     await userEvent.type(within(box).getByLabelText("新しいグループ名"), "定番{Enter}");
     expect(createGroupAction).toHaveBeenCalledWith({ name: "定番" });
-    await userEvent.click(
-      within(box).getByRole("button", { name: "＋ カラオケ機種のタグ（DAM・JOYSOUND）" }),
-    );
+    // グループを作り終えるまでは押せないので、押せるようになるのを待つ
+    const karaoke = within(box).getByRole("button", {
+      name: "＋ カラオケ機種のタグ（DAM・JOYSOUND）",
+    });
+    await vi.waitFor(() => expect(karaoke).toBeEnabled());
+    await userEvent.click(karaoke);
     expect(addKaraokeTagsAction).toHaveBeenCalled();
   });
 

@@ -28,7 +28,7 @@ export function SimilarSongs({ songs, durationMs = null, focusOnShow, onCancel, 
   return (
     <div ref={ref} role="alert" tabIndex={-1} className={styles.box}>
       <p className={styles.heading}>同じ曲かもしれません</p>
-      <p className={styles.lead}>曲名とアーティストが同じ曲が、すでにセトリにあります。</p>
+      <p className={styles.lead}>曲名とアーティストが同じ曲が、すでにレパートリーにあります。</p>
       <ul className={styles.list}>
         {songs.map((s) => {
           const diff = durationDiffText(durationMs, s.durationMs);

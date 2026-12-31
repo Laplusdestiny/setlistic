@@ -373,7 +373,7 @@
   text-decoration: none;
 }
 
-/* スクロール中の「上へ」（SetlistTab）。同じ「セトリ」の枠なので、いまいるタブと同じ見た目にそろえる */
+/* スクロール中の「上へ」（SetlistTab）。同じ「レパートリー」の枠なので、いまいるタブと同じ見た目にそろえる */
 .tabbar button {
   padding: 0;
   border: 0;

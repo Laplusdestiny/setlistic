@@ -1,4 +1,4 @@
-// スマホでセトリから曲の画面を開いたとき、どの曲をどの一覧（検索・絞り込みの条件つきの URL）から
+// スマホでレパートリーから曲の画面を開いたとき、どの曲をどの一覧（検索・絞り込みの条件つきの URL）から
 // 開いたかをタブごとに覚える。曲の画面の「戻る」と削除後の移動先に使う（Issue #51）。
 // 曲 → アーティストの一覧 → 別の曲 と進んでから戻ってきても元の一覧へ戻れるよう、曲ごとに覚える（Issue #84）
 
@@ -39,11 +39,11 @@ export function rememberSongReturn(songId: string, href: string): void {
       JSON.stringify([{ songId, href }, ...others].slice(0, MAX_ENTRIES)),
     );
   } catch {
-    // 使えない環境では覚えない（戻るはセトリに戻る）
+    // 使えない環境では覚えない（戻るはレパートリーに戻る）
   }
 }
 
-/** その曲をセトリから開いていれば、開いたときの一覧の URL。違えば null */
+/** その曲をレパートリーから開いていれば、開いたときの一覧の URL。違えば null */
 export function songReturnHref(songId: string): string | null {
   return readEntries().find((e) => e.songId === songId)?.href ?? null;
 }

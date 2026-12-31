@@ -211,9 +211,9 @@ describe("AddSong: Spotify / YouTube Music", () => {
       await fetchFrom(SPOTIFY, ok(jpop, ext));
       await userEvent.click(radio(/^Peace Sign/));
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "「Peace Sign」はすでにセトリに登録されています",
+        "「Peace Sign」はすでにレパートリーに登録されています",
       );
-      expect(screen.getByRole("button", { name: "セトリに追加" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "レパートリーに追加" })).toBeDisabled();
     });
 
     it("取得元の表記を選ぶと入力欄を開き、その内容で保存する", async () => {
@@ -225,7 +225,7 @@ describe("AddSong: Spotify / YouTube Music", () => {
       expect(pressed("#j-pop")).toBe("false");
       const title = screen.getByLabelText("曲名");
       expect(title).toHaveValue("ピースサイン - Peace Sign");
-      await userEvent.click(screen.getByRole("button", { name: "セトリに追加" }));
+      await userEvent.click(screen.getByRole("button", { name: "レパートリーに追加" }));
       expect(vi.mocked(saveSongAction).mock.lastCall![0]).toMatchObject({
         draft: { appleTrackId: null, sourceService: "spotify", sourceUrl: SPOTIFY },
         tagIds: ["t1"],
@@ -305,6 +305,6 @@ describe("BulkAdd: Spotify / YouTube Music", () => {
     expect(rows[4]).not.toHaveTextContent("要確認");
 
     await userEvent.click(box(1));
-    expect(screen.getByRole("button", { name: "選んだ2曲をセトリに追加" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "選んだ2曲をレパートリーに追加" })).toBeEnabled();
   });
 });
