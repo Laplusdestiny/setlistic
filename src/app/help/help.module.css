@@ -7,6 +7,16 @@
     calc(64px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
 }
 
+.top {
+  margin: 0 0 8px;
+}
+
+.top a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .header h1 {
   margin: 0;
   font-size: 24px;
@@ -26,27 +36,9 @@
   line-height: 1.8;
 }
 
+/* 目次は PC だけ。スマホは、閉じた見出しの並びが目次の代わりになる */
 .toc {
-  margin: 20px 0 8px;
-  padding: 12px 16px;
-  background: var(--color-paper);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-}
-
-.toc ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.toc a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 15px;
+  display: none;
 }
 
 .article {
@@ -66,6 +58,78 @@
   font-size: 19px;
 }
 
+/* スマホで開け閉めする節 */
+.article .fold {
+  padding-top: 0;
+  border-bottom: 1px solid var(--color-divider-dashed);
+}
+
+.foldHead {
+  position: relative;
+  padding: 10px 32px 10px 0;
+}
+
+.article .foldHead h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.wideOnly {
+  display: none;
+}
+
+.foldButton {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 手がかりの文と右の印も含めて、見出しの枠全体を押せるようにする */
+.foldButton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.foldButton::before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  right: 8px;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--color-ink-muted);
+  border-bottom: 2px solid var(--color-ink-muted);
+  transform: rotate(45deg);
+}
+
+.foldButton[aria-expanded="true"]::before {
+  top: 33px;
+  transform: rotate(225deg);
+}
+
+.article .hint {
+  margin: -4px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
+}
+
+.panel {
+  padding-bottom: 16px;
+}
+
 .article h3 {
   margin: 20px 0 4px;
   font-size: 16px;
@@ -81,6 +145,11 @@
 .article ul,
 .article ol {
   padding-left: 22px;
+}
+
+/* 長い URL を途中で折り返す（スマホで横にはみ出さないように） */
+.article code {
+  overflow-wrap: anywhere;
 }
 
 .article kbd {
@@ -171,4 +240,116 @@
   min-height: 44px;
   color: var(--color-primary);
   cursor: pointer;
+}
+
+/* PC：本文の横に目次を固定し、節はすべて開いて見せる */
+@media (min-width: 900px) {
+  .page {
+    max-width: 1024px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 720px);
+    gap: 32px;
+    align-items: start;
+    margin-top: 20px;
+  }
+
+  .toc {
+    display: block;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    padding: 12px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-paper);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  .toc p {
+    margin: 10px 12px 2px;
+    font-size: 12px;
+    color: var(--color-ink-muted);
+  }
+
+  .toc > :first-child p {
+    margin-top: 0;
+  }
+
+  .toc ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .toc a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 9px;
+    border-left: 3px solid transparent;
+    border-radius: 0 var(--radius-nav) var(--radius-nav) 0;
+    color: var(--color-ink);
+    font-size: 14px;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .toc a:hover {
+    background: var(--color-selected-row);
+  }
+
+  .toc a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .toc a[aria-current] {
+    border-left-color: var(--color-primary);
+    background: var(--color-tag-bg);
+    color: var(--color-tag-fg);
+    font-weight: 700;
+  }
+
+  .article > section:first-child h2 {
+    margin-top: 0;
+  }
+
+  .article .fold {
+    padding-top: 8px;
+    border: 0;
+  }
+
+  .foldHead {
+    padding: 0;
+  }
+
+  .article .foldHead h2 {
+    margin: 32px 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--color-divider-dashed);
+    font-size: 19px;
+    line-height: inherit;
+  }
+
+  .wideOnly {
+    display: inline;
+  }
+
+  .foldButton,
+  .hint {
+    display: none;
+  }
+
+  .panel {
+    padding: 0;
+  }
+
+  /* hidden="until-found" は content-visibility: hidden で隠れるので、両方を打ち消す */
+  .panel[hidden] {
+    display: block;
+    content-visibility: visible;
+  }
 }

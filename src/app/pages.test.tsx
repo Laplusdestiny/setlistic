@@ -49,6 +49,7 @@ import TagsPage from "./(app)/tags/page";
 import LegalLayout from "./(legal)/layout";
 import PrivacyPage from "./(legal)/privacy/page";
 import TermsPage from "./(legal)/terms/page";
+import { HELP_SECTIONS, HELP_TOC } from "@/lib/help";
 import HelpPage from "./help/page";
 import RootLayout, { metadata, viewport } from "./layout";
 import LoginPage from "./login/page";
@@ -547,6 +548,16 @@ describe("静的なページ・レイアウト", () => {
     expect(usage).toContain("ジャケット画像は、曲の画面にだけ出ます");
     expect(usage).toContain("セットリストを作る・見る・曲を足す・並べ替える");
     expect(usage).toContain("曲・タグ・カスタム項目・歌唱記録・セットリストを書き出せます");
+  });
+
+  it("ヘルプの本文は目次と同じ順に並べ、どの節も見出しを1つ持つ", () => {
+    const html = renderToStaticMarkup(HelpPage());
+    const ids = HELP_TOC.flatMap((g) => g.items.map((i) => HELP_SECTIONS[i.id]));
+    const sections = [...html.matchAll(/<section id="([^"]+)" aria-labelledby="h-([^"]+)"/g)];
+    expect(sections.map((m) => m[1])).toEqual(ids);
+    for (const id of ids) expect(html.split(`<h2 id="h-${id}"`)).toHaveLength(2);
+    // JavaScript が動かないときは、閉じた節も全部見せる
+    expect(html).toContain("<noscript><style>");
   });
 
   it("困りごとのリンクは、読み上げで行き先が分かる", () => {
