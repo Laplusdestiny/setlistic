@@ -26,6 +26,20 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.22.1",
+    date: "2026-12-31",
+    changes: [
+      {
+        kind: "fix",
+        text: "ヘルプの、ジャケット画像・AIでできること・データの書き出しなどの説明を、いまの画面に合わせて直しました",
+      },
+      {
+        kind: "fix",
+        text: "登録した曲の一覧の呼び名に「セトリ」と「レパートリー」が混ざっていたのを、「レパートリー」にそろえました",
+      },
+    ],
+  },
+  {
     version: "0.22.0",
     date: "2026-12-30",
     changes: [
