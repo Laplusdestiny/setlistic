@@ -176,4 +176,47 @@ describe("POST /api/mcp", () => {
     expect(savedJson.result.isError).toBeFalsy();
     expect(savedJson.result.content[0].text).toContain("保存した検索");
   });
+
+  it("変更の通知を待つ接続（subscriptions/listen）は、開いたままにせずすぐ閉じる", async () => {
+    vi.mocked(clientFromBearer).mockResolvedValue({
+      supabase: fakeSupabase({}).client as never,
+      userId: "user-1",
+      clientId: null,
+    });
+    const res = await POST(
+      new Request("https://setlistic.laplusdestiny.com/api/mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          Authorization: "Bearer valid-token",
+          "MCP-Protocol-Version": "2026-07-28",
+          "Mcp-Method": "subscriptions/listen",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "subscriptions/listen",
+          params: {
+            _meta: {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": { name: "test", version: "1.0.0" },
+              "io.modelcontextprotocol/clientCapabilities": {},
+            },
+            notifications: { toolsListChanged: true },
+          },
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    // 接続が閉じないと text() が終わらず、テストが時間切れになる
+    const messages = (await res.text())
+      .split("\n")
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => JSON.parse(line.slice("data:".length)));
+    expect(messages).toHaveLength(2);
+    expect(messages[0].method).toBe("notifications/subscriptions/acknowledged");
+    expect(messages[0].params.notifications).toEqual({});
+    expect(messages[1].result.resultType).toBe("complete");
+  });
 });
