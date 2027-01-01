@@ -57,6 +57,9 @@
   - 色は資料のオレンジではなく既存のトークン（強調は `--color-primary` の紺、主ボタンは `--color-ink`）。等幅フォントは DM Mono を読み込まず端末の等幅フォント
   - 「タグを付ける」は曲の画面を編集状態で開く（`/songs/[id]?edit=1`）
   - ヘルプは GitHub Pages ではなくアプリ内の `/help`（ログイン不要）。節の id は `src/lib/help.ts`。対応サービスの一覧は `src/lib/songs/services.ts`（Apple Music・Spotify・YouTube Music）から作る。問い合わせ先は利用規約と同じく「招待時にお伝えした連絡先」
+  - ヘルプの長さと目次（Issue #96、2026-12-31）：1ページのまま、スマホ（899px 以下）は「よくある困りごと」だけを開いて残りの節を見出しに折りたたみ、PC（900px 以上）は全部開いて左に目次を固定する。更新履歴は別ページに分けない
+    - 節の見出し・順番・手がかりの文は `src/lib/help.ts` の `HELP_TOC` にまとめ、本文も同じ順に並べる
+    - 閉じた節は `hidden="until-found"` にして、ページ内検索でも見つかるようにする（React が真偽値しか出せないので、属性は描画後に付ける）。節や、節の中の見出しへのリンク（`/help#services` など）で開いたときは、その節を開いて移動する
 
 - **AI からの操作（リモート MCP サーバー、Issue #61、2026-12-06）**：
   - 置き場所：既存の Next.js アプリ内の Route Handler（`src/app/api/mcp/route.ts` → `/api/mcp`）。`mcp-handler` v2 ＋ `@modelcontextprotocol/server` v2 で Streamable HTTP を提供

@@ -72,7 +72,7 @@ Setlistic は、カラオケで歌える曲を自分で登録・タグ付けし�
 | `src/app/(app)/` | ログイン後の画面（ホーム、`add` `bulk` `songs/[id]` `search` `tags` `settings` `admin/invites`）。各画面の更新処理は同じ階層の `actions.ts`（Server Actions） |
 | `src/app/api/` | `export` `import` `health`（Vercel Cron が週1回呼ぶ Supabase 一時停止対策） |
 | `src/app/welcome/` | 初回チュートリアル（`?step=` で手順。完了は `user_settings.tutorial_completed_at`） |
-| `src/app/help/` | ヘルプ（ログイン不要）。節の id は `src/lib/help.ts` |
+| `src/app/help/` | ヘルプ（ログイン不要）。節の id・目次・並び順は `src/lib/help.ts` |
 | `src/app/(legal)/` | 利用規約・プライバシーポリシー（草案） |
 | `src/components/` | 共通コンポーネントと CSS Modules |
 | `src/lib/` | 純粋関数とデータ処理（`songs` `tags` `search` `data` `supabase` `auth`）。テストは同じ場所に `*.test.ts` |
