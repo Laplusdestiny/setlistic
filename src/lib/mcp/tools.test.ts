@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EASE_LABELS } from "@/lib/setlists/ease-flow";
 import type { SongDraft } from "@/lib/songs/types";
 import { fakeSupabase, type FakeSupabase } from "@/test/fake-supabase";
 
@@ -9,6 +10,7 @@ vi.mock("@/lib/songs/register", () => ({
 
 import { lookupSong, registerSong } from "@/lib/songs/register";
 import {
+  recordSingInputSchema,
   registerSetlisticTools,
   runAddSongFromUrl,
   runAddSongsToSetlist,
@@ -730,6 +732,11 @@ describe("update_song_tags", () => {
 });
 
 describe("record_sing", () => {
+  it("歌いやすさの数字の向きが、画面の表記と同じ意味で説明に書いてある", () => {
+    const description = recordSingInputSchema.shape.ease.description;
+    EASE_LABELS.forEach((label, i) => expect(description).toContain(`${i + 1}=${label}`));
+  });
+
   it("歌唱記録を保存し、更新後の回数を返す", async () => {
     const ctx = makeCtx(
       {

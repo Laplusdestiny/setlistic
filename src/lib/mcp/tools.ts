@@ -199,7 +199,15 @@ export const updateSongTagsInputSchema = z.object({
 export const recordSingInputSchema = z.object({
   song_id: z.string().describe("曲の ID（UUID）"),
   sung_at: z.string().optional().describe("歌った日（YYYY-MM-DD）。省略すると日本時間の今日"),
-  ease: z.number().int().min(1).max(5).optional().describe("歌いやすさ（1〜5、任意）"),
+  ease: z
+    .number()
+    .int()
+    .min(1)
+    .max(5)
+    .optional()
+    .describe(
+      "歌いやすさ（1〜5、任意）。数字が小さいほど歌いやすい：1=余裕、2=歌いやすい、3=ふつう、4=やや辛い、5=辛かった",
+    ),
   note: z.string().max(200).optional().describe("歌唱メモ（200文字まで、任意）"),
 });
 
@@ -957,7 +965,7 @@ export function registerSetlisticTools(server: McpServer) {
     {
       title: "歌唱記録を残す",
       description:
-        "指定した曲を歌った記録（日付・歌いやすさ 1〜5・メモ）を追加します。過去の記録の削除はできません。",
+        "指定した曲を歌った記録（日付・歌いやすさ 1=余裕〜5=辛かった・メモ）を追加します。過去の記録の削除はできません。",
       inputSchema: recordSingInputSchema,
     },
     withAuth(runRecordSing),
