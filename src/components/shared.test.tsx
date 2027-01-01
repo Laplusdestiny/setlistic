@@ -208,12 +208,37 @@ describe("Sidebar", () => {
     ["/tags", ["タグ管理"]],
     ["/stats", ["振り返り"]],
     ["/settings", ["設定"]],
-    ["/add", ["＋ 曲を登録"]],
+    ["/add", ["曲を登録"]],
   ])("%s を開いているときの現在地", (path, expected) => {
     nav.pathname = path;
     render(<Sidebar />);
     expect(current()).toEqual(expected);
     expect(screen.getByRole("button", { name: "ログアウト" })).toBeInTheDocument();
+  });
+
+  it("閉じても開いても、リンクの名前は読み上げられる。閉じたときだけ、名前をツールチップでも出す", async () => {
+    nav.pathname = "/";
+    render(<Sidebar />);
+    const toggle = screen.getByRole("button", { name: "サイドバー" });
+    const tags = () => screen.getByRole("link", { name: "タグ管理" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAttribute("title", "サイドバーを閉じる");
+    expect(tags()).not.toHaveAttribute("title");
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("title", "サイドバーを開く");
+    expect(toggle).toHaveFocus();
+    expect(tags()).toHaveAttribute("title", "タグ管理");
+    expect(screen.getByRole("button", { name: "ログアウト" })).toHaveAttribute(
+      "title",
+      "ログアウト",
+    );
+    expect(document.documentElement).toHaveAttribute("data-sidebar", "closed");
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(document.documentElement).not.toHaveAttribute("data-sidebar");
   });
 
   it("読み込み中の骨組みは読み上げず、リンクも持たない", () => {
