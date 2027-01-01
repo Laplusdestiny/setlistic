@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Klee_One, Zen_Kaku_Gothic_New } from "next/font/google";
 import { WebAnalytics } from "@/components/WebAnalytics";
+import { SIDEBAR_SCRIPT } from "@/lib/sidebar";
 import { SITE_ORIGIN } from "@/lib/site";
 import "./globals.css";
 
@@ -56,7 +57,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ja" className={`${zenKaku.variable} ${klee.variable}`}>
+    // suppressHydrationWarning：下のスクリプトが、React より先に data-sidebar を付けるため
+    <html lang="ja" className={`${zenKaku.variable} ${klee.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_SCRIPT }} />
+      </head>
       <body>
         {children}
         <WebAnalytics />

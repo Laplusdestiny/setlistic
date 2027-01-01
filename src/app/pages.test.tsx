@@ -50,6 +50,7 @@ import LegalLayout from "./(legal)/layout";
 import PrivacyPage from "./(legal)/privacy/page";
 import TermsPage from "./(legal)/terms/page";
 import { HELP_SECTIONS, HELP_TOC } from "@/lib/help";
+import { SIDEBAR_SCRIPT } from "@/lib/sidebar";
 import HelpPage from "./help/page";
 import RootLayout, { metadata, viewport } from "./layout";
 import LoginPage from "./login/page";
@@ -507,6 +508,9 @@ describe("静的なページ・レイアウト", () => {
   it("ルートレイアウトは日本語でフォントの変数を付ける", () => {
     const html = renderToStaticMarkup(RootLayout({ children: <p>中身</p> }));
     expect(html).toContain('<html lang="ja" class="font-zen font-klee">');
+    // サイドバーの開閉は、描画の前に元へ戻す（ちらつき防止）
+    expect(html.indexOf(SIDEBAR_SCRIPT)).toBeGreaterThan(-1);
+    expect(html.indexOf(SIDEBAR_SCRIPT)).toBeLessThan(html.indexOf("<body>"));
     expect(html).toContain("<p>中身</p>");
     expect(metadata.robots).toEqual({ index: false, follow: false });
     expect(viewport.viewportFit).toBe("cover");

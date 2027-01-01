@@ -17,20 +17,50 @@
     background: var(--color-paper);
   }
 
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: -8px 0 12px;
+  }
+
   .logo {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 0 10px 22px;
+    padding-left: 10px;
     font-size: 20px;
     font-weight: 700;
+  }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-nav);
+    background: none;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+  }
+
+  .toggle:hover {
+    background: var(--color-selected-row);
+  }
+
+  .sidebar svg {
+    flex: none;
   }
 
   .item {
     display: flex;
     align-items: center;
+    gap: 8px;
     min-height: 44px;
-    padding: 0 12px;
+    padding: 0 10px;
     border-radius: var(--radius-nav);
     color: var(--color-ink);
     text-decoration: none;
@@ -47,6 +77,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     min-height: 46px;
     margin-top: 16px;
     border-radius: var(--radius-control);
@@ -70,6 +101,9 @@
   }
 
   .logout button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     width: 100%;
     min-height: 44px;
     border: 0;
@@ -79,12 +113,39 @@
     font: inherit;
     font-size: 14px;
     text-align: left;
-    padding: 0 12px;
+    padding: 0 10px;
     cursor: pointer;
   }
 
   .logout button:hover {
     background: var(--color-selected-row);
+  }
+
+  /* 閉じているとき（<html data-sidebar="closed">。src/lib/sidebar.ts）：アイコンだけの細い帯 */
+  :global(html[data-sidebar="closed"]) .sidebar {
+    width: 72px;
+    padding-inline: 12px;
+  }
+
+  :global(html[data-sidebar="closed"]) .logo {
+    display: none;
+  }
+
+  :global(html[data-sidebar="closed"]) .top,
+  :global(html[data-sidebar="closed"]) .item,
+  :global(html[data-sidebar="closed"]) .logout button {
+    justify-content: center;
+  }
+
+  /* 文字は見た目だけ隠す（.visually-hidden と同じ）。リンクの名前として読み上げには残す */
+  :global(html[data-sidebar="closed"]) .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

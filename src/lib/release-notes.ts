@@ -26,6 +26,20 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.24.0",
+    date: "2027-01-01",
+    changes: [
+      {
+        kind: "feature",
+        text: "パソコンや iPad で、左のメニューをアイコンだけの細い帯に閉じられるようにしました。閉じたかどうかは端末ごとに覚えます",
+      },
+      {
+        kind: "change",
+        text: "左のメニューの各項目に、アイコンを付けました",
+      },
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-12-31",
     changes: [
