@@ -3,6 +3,9 @@ import { registerSetlisticTools } from "@/lib/mcp/tools";
 import { currentVersion } from "@/lib/release-notes";
 import { clientFromBearer } from "@/lib/supabase/bearer";
 
+// 1回の接続の上限（秒）。既定の 300 秒だと、開いたままの接続が Vercel の無料枠のメモリを使い続ける
+export const maxDuration = 60;
+
 const handler = createMcpHandler(
   (server) => {
     registerSetlisticTools(server);
@@ -12,6 +15,9 @@ const handler = createMcpHandler(
       name: "setlistic",
       version: currentVersion(),
     },
+    // ツールの一覧が変わったことを知らせる通知は送らないので、受け付けない。
+    // 既定の true だと、クライアントが通知を待つ接続（subscriptions/listen）を開いたままにする
+    capabilities: { tools: { listChanged: false } },
   },
 );
 
