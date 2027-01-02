@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderDayImage } from "@/lib/stats/day-image";
@@ -7,6 +7,7 @@ import { summarizeDay } from "@/lib/stats/day-summary";
 import { DayShareScreen } from "./DayShareScreen";
 
 vi.mock("@/lib/stats/day-image", () => ({
+  COMMENT_MAX: 56,
   IMAGE_WIDTH: 1080,
   IMAGE_HEIGHT: 1350,
   renderDayImage: vi.fn(),
@@ -14,7 +15,18 @@ vi.mock("@/lib/stats/day-image", () => ({
 
 const TODAY = "2027-01-02";
 const make = (ease: number | null) =>
-  summarizeDay(TODAY, [{ id: "s1", title: "群青", artist: "YOASOBI", day: [{ ease }], prev: [] }]);
+  summarizeDay(TODAY, [
+    {
+      id: "s1",
+      title: "群青",
+      artist: "YOASOBI",
+      genre: null,
+      duration_ms: null,
+      tags: [],
+      day: [{ ease }],
+      prev: [],
+    },
+  ]);
 const day = make(2);
 const show = (d = day) =>
   render(<DayShareScreen day={d} days={["2027-01-02", "2026-12-25"]} today={TODAY} />);
@@ -77,19 +89,43 @@ describe("DayShareScreen", () => {
     await screen.findByRole("img");
     await userEvent.click(screen.getByRole("checkbox", { name: "歌いやすさを画像に載せる" }));
     await waitFor(() => expect(screen.getByRole("img")).toHaveAttribute("src", "blob:2"));
-    expect(vi.mocked(renderDayImage).mock.calls.map((c) => c[1])).toEqual([true, false]);
+    expect(vi.mocked(renderDayImage).mock.calls.map((c) => c[1].showEase)).toEqual([true, false]);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:1");
   });
 
-  it("作っている間に画面を離れたら、結果は使わない", async () => {
-    const { unmount } = show();
-    unmount();
-    await Promise.resolve();
-    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  it("一言は入力が止まってから1回だけ画像に入れる。作り直す間は前の画像を見せ、共有はさせない", async () => {
+    show();
+    await screen.findByRole("link", { name: "画像を保存" });
+    const input = screen.getByRole("textbox", { name: /一言/ });
+    expect(input).toHaveAttribute("maxlength", "56");
+    fireEvent.change(input, { target: { value: "楽し" } });
+    fireEvent.change(input, { target: { value: "楽しかった" } });
+    expect(screen.getByRole("img")).toHaveAttribute("src", "blob:1");
+    expect(screen.queryByRole("link", { name: "画像を保存" })).toBeNull();
+    await waitFor(() => expect(screen.getByRole("img")).toHaveAttribute("src", "blob:2"));
+    expect(screen.getByRole("link", { name: "画像を保存" })).toHaveAttribute("href", "blob:2");
+    expect(vi.mocked(renderDayImage).mock.calls.map((c) => c[1].comment)).toEqual([
+      "",
+      "楽しかった",
+    ]);
+  });
 
-    vi.mocked(renderDayImage).mockRejectedValueOnce(new Error("x"));
-    show().unmount();
-    await Promise.resolve();
+  it("作っている間に画面を離れたら、結果は使わない", async () => {
+    for (const end of [
+      (ok: (b: Blob) => void) => ok(new Blob(["png"])),
+      (_: unknown, ng: (e: Error) => void) => ng(new Error("x")),
+    ]) {
+      let finish = () => {};
+      vi.mocked(renderDayImage)
+        .mockClear()
+        .mockReturnValueOnce(new Promise((ok, ng) => (finish = () => end(ok, ng))));
+      const { unmount } = show();
+      await waitFor(() => expect(renderDayImage).toHaveBeenCalled());
+      unmount();
+      finish();
+      await new Promise((r) => setTimeout(r));
+    }
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 
   it("歌いやすさの記録がない日は、選択肢を出さない", async () => {

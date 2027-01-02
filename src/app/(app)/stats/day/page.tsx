@@ -29,5 +29,6 @@ async function DayShareLoader({ searchParams }: { searchParams: Search }) {
   const days = await listSingDays(supabase);
   const target = isValidDate(date) && date <= today ? date : (days[0] ?? today);
   const day = await getDaySummary(supabase, target);
-  return <DayShareScreen day={day} days={days} today={today} />;
+  // 日付を変えたら、一言などの入力は最初に戻す
+  return <DayShareScreen key={day.date} day={day} days={days} today={today} />;
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatDateShort } from "@/lib/format";
-import { IMAGE_HEIGHT, IMAGE_WIDTH, renderDayImage } from "@/lib/stats/day-image";
+import { COMMENT_MAX, IMAGE_HEIGHT, IMAGE_WIDTH, renderDayImage } from "@/lib/stats/day-image";
 import { dayShareHref, formatDayTitle, type DaySummary } from "@/lib/stats/day-summary";
 import styles from "./day.module.css";
 
@@ -14,16 +14,21 @@ type Props = {
   today: string;
 };
 
-/** できあがった画像。どの内容（day・showEase）から作ったかも持ち、古い画像を共有しないようにする */
-type Made = { day: DaySummary; showEase: boolean } & (
+/** できあがった画像。どの内容（day・showEase・comment）から作ったかも持ち、古い画像を共有しないようにする */
+type Made = { day: DaySummary; showEase: boolean; comment: string } & (
   { file: File; url: string } | { file: null; url: null }
 );
+
+/** 一言の入力が止まってから画像を作り直すまでの時間（ミリ秒） */
+const TYPING_WAIT = 400;
 
 /** この端末の共有メニューに画像を渡せるか */
 const canShareFile = (file: File) => navigator.canShare?.({ files: [file] }) ?? false;
 
 export function DayShareScreen({ day, days, today }: Props) {
   const [showEase, setShowEase] = useState(true);
+  // 一言は画像に入れるだけで、保存しない
+  const [comment, setComment] = useState("");
   const [result, setResult] = useState<Made | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,25 +36,37 @@ export function DayShareScreen({ day, days, today }: Props) {
   useEffect(() => {
     if (day.songs.length === 0) return;
     let stale = false;
-    let url: string | null = null;
-    renderDayImage(day, showEase).then(
-      (blob) => {
-        if (stale) return;
-        url = URL.createObjectURL(blob);
-        const file = new File([blob], `setlistic-${day.date}.png`, { type: "image/png" });
-        setResult({ day, showEase, file, url });
-      },
-      () => {
-        if (!stale) setResult({ day, showEase, file: null, url: null });
-      },
+    const made = { day, showEase, comment };
+    const timer = setTimeout(
+      () =>
+        renderDayImage(day, { showEase, comment }).then(
+          (blob) => {
+            if (stale) return;
+            const file = new File([blob], `setlistic-${day.date}.png`, { type: "image/png" });
+            setResult({ ...made, file, url: URL.createObjectURL(blob) });
+          },
+          () => {
+            if (!stale) setResult({ ...made, file: null, url: null });
+          },
+        ),
+      comment ? TYPING_WAIT : 0,
     );
     return () => {
       stale = true;
-      if (url) URL.revokeObjectURL(url);
+      clearTimeout(timer);
     };
-  }, [day, showEase]);
+  }, [day, showEase, comment]);
 
-  const made = result?.day === day && result.showEase === showEase ? result : null;
+  // 作り直している間も前の画像を見せておくので、次の画像に替わってから捨てる
+  const url = result?.url;
+  useEffect(() => {
+    if (!url) return;
+    return () => URL.revokeObjectURL(url);
+  }, [url]);
+
+  const shown = result?.day === day ? result : null;
+  /** いまの入力どおりの画像。共有・保存はこれだけ */
+  const made = shown?.showEase === showEase && shown.comment === comment ? shown : null;
   const title = formatDayTitle(day.date);
   const hasEase = day.ease.some((n) => n > 0);
 
@@ -117,6 +134,16 @@ export function DayShareScreen({ day, days, today }: Props) {
 
           {day.songs.length > 0 && (
             <>
+              <label className={styles.comment}>
+                <span>画像に入れる一言（空なら枠ごと出ません）</span>
+                <input
+                  type="text"
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  maxLength={COMMENT_MAX}
+                  autoComplete="off"
+                />
+              </label>
               {hasEase && (
                 <label className={styles.check}>
                   <input
@@ -156,19 +183,19 @@ export function DayShareScreen({ day, days, today }: Props) {
             {title}
             の歌唱記録はありません。曲の画面の「今日歌った！」で記録すると、ここで画像にできます。
           </p>
-        ) : made?.url ? (
+        ) : shown?.url ? (
           // 端末の中で作った画像（blob:）なので next/image は使わない
           // eslint-disable-next-line @next/next/no-img-element
           <img
             className={styles.preview}
-            src={made.url}
+            src={shown.url}
             width={IMAGE_WIDTH}
             height={IMAGE_HEIGHT}
             alt={`${title}のカラオケのまとめ。${day.songs.length}曲、${day.artists.length}組、初めて歌った曲${day.firstTimes}曲。歌った曲：${day.songs.map((s) => s.title).join("、")}`}
           />
         ) : (
-          <p className={`${styles.preview} ${styles.making}`} role={made ? "alert" : "status"}>
-            {made
+          <p className={`${styles.preview} ${styles.making}`} role={shown ? "alert" : "status"}>
+            {shown
               ? "画像を作れませんでした。ページを開き直してみてください。"
               : "画像を作っています…"}
           </p>

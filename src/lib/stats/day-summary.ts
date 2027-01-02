@@ -1,5 +1,6 @@
 import { formatDateJa } from "@/lib/format";
 import type { createClient } from "@/lib/supabase/server";
+import { KARAOKE_GROUP_NAME } from "@/lib/tags/karaoke";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -16,6 +17,9 @@ export type DaySong = {
   first: boolean;
 };
 
+/** 名前と、その曲数 */
+export type DayCount = { name: string; songs: number };
+
 export type DaySummary = {
   /** YYYY-MM-DD */
   date: string;
@@ -25,7 +29,13 @@ export type DaySummary = {
   /** 歌いやすさ 1〜5 の回数。添字 0 が 1（余裕） */
   ease: number[];
   /** 曲数の多い順 */
-  artists: { name: string; songs: number }[];
+  artists: DayCount[];
+  /** ジャンル（登録時に取得したもの）ごとの曲数。ジャンルのない曲は含まない */
+  genres: DayCount[];
+  /** タグごとの曲数。「カラオケ機種」のタグはほぼ全曲に付くので含まない */
+  tags: DayCount[];
+  /** 歌った曲の長さの合計（2回歌えば2回分）。長さの分かる曲だけを足し、その曲数を songs に持つ */
+  time: { minutes: number; songs: number };
   /** いちばん久しぶりに歌った曲。COMEBACK_DAYS 日以上あいた曲がなければ null */
   comeback: { title: string; days: number } | null;
   /** よく歌ったアーティストの順（記録に時刻がなく、歌った順は分からないため） */
@@ -39,6 +49,9 @@ export type DayRow = {
   id: string;
   title: string;
   artist: string;
+  genre: string | null;
+  duration_ms: number | null;
+  tags: { tag: { name: string; group: { name: string } | null } | null }[];
   /** その日の記録 */
   day: { ease: number | null }[];
   /** その日より前の、最後の記録（0〜1件） */
@@ -48,22 +61,29 @@ export type DayRow = {
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
+/** 名前ごとに数えて、多い順（同じ数なら名前順）に並べる */
+function countNames(names: string[]): DayCount[] {
+  const counts = new Map<string, number>();
+  for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
+  return [...counts]
+    .map(([name, songs]) => ({ name, songs }))
+    .sort((a, b) => b.songs - a.songs || a.name.localeCompare(b.name, "ja"));
+}
+
 export function summarizeDay(date: string, rows: DayRow[]): DaySummary {
   const ease = [0, 0, 0, 0, 0];
-  const byArtist = new Map<string, number>();
   let comeback: DaySummary["comeback"] = null;
 
   for (const r of rows) {
     for (const { ease: e } of r.day) if (e !== null) ease[e - 1]++;
-    byArtist.set(r.artist, (byArtist.get(r.artist) ?? 0) + 1);
     const last = r.prev[0]?.sung_at;
     const days = last ? daysBetween(last, date) : 0;
     if (days >= COMEBACK_DAYS && days > (comeback?.days ?? 0)) comeback = { title: r.title, days };
   }
 
-  const artists = [...byArtist]
-    .map(([name, songs]) => ({ name, songs }))
-    .sort((a, b) => b.songs - a.songs || a.name.localeCompare(b.name, "ja"));
+  const artists = countNames(rows.map((r) => r.artist));
+  const timed = rows.filter((r) => r.duration_ms);
+  const totalMs = timed.reduce((ms, r) => ms + r.duration_ms! * r.day.length, 0);
   const rank = new Map(artists.map((a, i) => [a.name, i]));
   const songs = rows
     .map((r) => ({
@@ -86,6 +106,15 @@ export function summarizeDay(date: string, rows: DayRow[]): DaySummary {
     firstTimes: songs.filter((s) => s.first).length,
     ease,
     artists,
+    genres: countNames(rows.flatMap((r) => r.genre ?? [])),
+    tags: countNames(
+      rows.flatMap((r) =>
+        r.tags.flatMap(({ tag }) =>
+          tag && tag.group?.name !== KARAOKE_GROUP_NAME ? tag.name : [],
+        ),
+      ),
+    ),
+    time: { minutes: Math.round(totalMs / 60_000), songs: timed.length },
     comeback,
     songs,
   };
@@ -95,13 +124,15 @@ export function summarizeDay(date: string, rows: DayRow[]): DaySummary {
 export async function getDaySummary(supabase: Client, date: string): Promise<DaySummary> {
   const { data, error } = await supabase
     .from("songs")
-    .select("id, title, artist, day:sing_logs!inner(ease), prev:sing_logs(sung_at)")
+    .select(
+      "id, title, artist, genre, duration_ms, tags:song_tags(tag:tags(name, group:tag_groups(name))), day:sing_logs!inner(ease), prev:sing_logs(sung_at)",
+    )
     .eq("day.sung_at", date)
     .lt("prev.sung_at", date)
     .order("sung_at", { referencedTable: "prev", ascending: false })
     .limit(1, { referencedTable: "prev" });
   if (error) throw new Error("歌唱記録の読み込みに失敗しました");
-  return summarizeDay(date, (data ?? []) as DayRow[]);
+  return summarizeDay(date, (data ?? []) as unknown as DayRow[]);
 }
 
 /** 記録のある最近の日（新しい順）。日付の候補に使う */

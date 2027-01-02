@@ -14,6 +14,9 @@ const row = (title: string, artist: string, ease: (number | null)[], prev?: stri
   id: title,
   title,
   artist,
+  genre: null,
+  duration_ms: null,
+  tags: [],
   day: ease.map((e) => ({ ease: e })),
   prev: prev ? [{ sung_at: prev }] : [],
 });
@@ -44,6 +47,39 @@ describe("summarizeDay", () => {
       row("う", "A", [1, 1]),
     ]);
     expect(d.songs.map((s) => s.title)).toEqual(["う", "あ", "い", "か"]);
+  });
+
+  it("ジャンルとタグを曲数の多い順に数える。カラオケ機種のタグと、ジャンルのない曲は数えない", () => {
+    const tag = (name: string, group: string | null = null) => ({
+      tag: { name, group: group ? { name: group } : null },
+    });
+    const d = summarizeDay(DATE, [
+      {
+        ...row("あ", "A", [1]),
+        genre: "ロック",
+        tags: [tag("DAM", "カラオケ機種"), tag("十八番")],
+      },
+      { ...row("い", "A", [1]), genre: "アニメ", tags: [tag("十八番", "歌える度"), tag("夏")] },
+      { ...row("う", "A", [1]), genre: "ロック", tags: [{ tag: null }] },
+      row("え", "A", [1]),
+    ]);
+    expect(d.genres).toEqual([
+      { name: "ロック", songs: 2 },
+      { name: "アニメ", songs: 1 },
+    ]);
+    expect(d.tags).toEqual([
+      { name: "十八番", songs: 2 },
+      { name: "夏", songs: 1 },
+    ]);
+  });
+
+  it("合計時間は歌った回数分を足す。長さの分からない曲は曲数にも入れない", () => {
+    const d = summarizeDay(DATE, [
+      { ...row("あ", "A", [1, 2]), duration_ms: 240_000 },
+      { ...row("い", "A", [1]), duration_ms: 200_000 },
+      row("う", "A", [1]),
+    ]);
+    expect(d.time).toEqual({ minutes: 11, songs: 2 }); // 680秒
   });
 
   it("90日以上ぶりの曲のうち、いちばん久しぶりの1曲を選ぶ", () => {

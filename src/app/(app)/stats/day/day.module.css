@@ -84,7 +84,8 @@
   gap: 8px;
 }
 
-.dateForm label {
+.dateForm label,
+.comment {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -94,7 +95,8 @@
   color: var(--color-ink-muted);
 }
 
-.dateForm input {
+.dateForm input,
+.comment input {
   width: 100%;
   min-height: 44px;
   padding: 0 10px;
@@ -187,12 +189,12 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 5;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
 }
 
 .making {
+  aspect-ratio: 4 / 5;
   display: flex;
   align-items: center;
   justify-content: center;
