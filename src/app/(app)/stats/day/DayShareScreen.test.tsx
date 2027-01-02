@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderDayImage } from "@/lib/stats/day-image";
+import { summarizeDay } from "@/lib/stats/day-summary";
+import { DayShareScreen } from "./DayShareScreen";
+
+vi.mock("@/lib/stats/day-image", () => ({
+  IMAGE_WIDTH: 1080,
+  IMAGE_HEIGHT: 1350,
+  renderDayImage: vi.fn(),
+}));
+
+const TODAY = "2027-01-02";
+const make = (ease: number | null) =>
+  summarizeDay(TODAY, [{ id: "s1", title: "群青", artist: "YOASOBI", day: [{ ease }], prev: [] }]);
+const day = make(2);
+const show = (d = day) =>
+  render(<DayShareScreen day={d} days={["2027-01-02", "2026-12-25"]} today={TODAY} />);
+
+const share = vi.fn();
+const canShare = vi.fn();
+
+beforeEach(() => {
+  vi.mocked(renderDayImage)
+    .mockReset()
+    .mockResolvedValue(new Blob(["png"]));
+  share.mockReset().mockResolvedValue(undefined);
+  canShare.mockReset().mockReturnValue(true);
+  Object.assign(navigator, { share, canShare });
+  let n = 0;
+  URL.createObjectURL = vi.fn(() => `blob:${++n}`);
+  URL.revokeObjectURL = vi.fn();
+});
+afterEach(() => {
+  Reflect.deleteProperty(navigator, "share");
+  Reflect.deleteProperty(navigator, "canShare");
+});
+
+describe("DayShareScreen", () => {
+  it("画像を表示し、保存と共有ができる", async () => {
+    show();
+    expect(screen.getByRole("status")).toHaveTextContent("画像を作っています");
+    const img = await screen.findByRole("img", { name: /2027年1月2日（土）.*群青/ });
+    expect(img).toHaveAttribute("src", "blob:1");
+    expect(screen.getByRole("link", { name: "画像を保存" })).toHaveAttribute(
+      "download",
+      "setlistic-2027-01-02.png",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "画像を共有" }));
+    const file = share.mock.calls[0][0].files[0] as File;
+    expect([file.name, file.type]).toEqual(["setlistic-2027-01-02.png", "image/png"]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("画像を共有できない端末では、保存だけを出す", async () => {
+    Reflect.deleteProperty(navigator, "canShare");
+    show();
+    expect(await screen.findByRole("link", { name: "画像を保存" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "画像を共有" })).toBeNull();
+  });
+
+  it("共有メニューを閉じただけなら何も出さず、失敗したら保存を案内する", async () => {
+    share.mockRejectedValueOnce(new DOMException("", "AbortError"));
+    show();
+    const button = await screen.findByRole("button", { name: "画像を共有" });
+    await userEvent.click(button);
+    expect(screen.queryByRole("alert")).toBeNull();
+    share.mockRejectedValueOnce(new DOMException("", "NotAllowedError"));
+    await userEvent.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent("画像を保存");
+  });
+
+  it("歌いやすさを外すと作り直し、前の画像は捨てる", async () => {
+    show();
+    await screen.findByRole("img");
+    await userEvent.click(screen.getByRole("checkbox", { name: "歌いやすさを画像に載せる" }));
+    await waitFor(() => expect(screen.getByRole("img")).toHaveAttribute("src", "blob:2"));
+    expect(vi.mocked(renderDayImage).mock.calls.map((c) => c[1])).toEqual([true, false]);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:1");
+  });
+
+  it("作っている間に画面を離れたら、結果は使わない", async () => {
+    const { unmount } = show();
+    unmount();
+    await Promise.resolve();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+
+    vi.mocked(renderDayImage).mockRejectedValueOnce(new Error("x"));
+    show().unmount();
+    await Promise.resolve();
+  });
+
+  it("歌いやすさの記録がない日は、選択肢を出さない", async () => {
+    show(make(null));
+    await screen.findByRole("img");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("画像を作れなかったら知らせる", async () => {
+    vi.mocked(renderDayImage).mockRejectedValue(new Error("x"));
+    show();
+    expect(await screen.findByRole("alert")).toHaveTextContent("画像を作れませんでした");
+    expect(screen.queryByRole("link", { name: "画像を保存" })).toBeNull();
+  });
+
+  it("記録のない日は画像を作らない。最近歌った日へ移れる", () => {
+    show(summarizeDay("2026-12-31", []));
+    expect(screen.getByText(/2026年12月31日（木）\s*の歌唱記録はありません/)).toBeInTheDocument();
+    expect(renderDayImage).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "2026/12/25" })).toHaveAttribute(
+      "href",
+      "/stats/day?date=2026-12-25",
+    );
+  });
+
+  it("歌唱記録が1件もなければ、最近の日を出さない", () => {
+    render(<DayShareScreen day={summarizeDay(TODAY, [])} days={[]} today={TODAY} />);
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+});

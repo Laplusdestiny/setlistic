@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatDateShort } from "@/lib/format";
 import { artistHref } from "@/lib/search/conditions";
+import { dayShareHref } from "@/lib/stats/day-summary";
 import {
   buildChart,
   PERIOD_LABELS,
@@ -74,6 +75,13 @@ export function StatsScreen({ range, today, stats }: Props) {
           <button type="submit">集計する</button>
         </form>
       )}
+
+      {/* 1日だけを見ているときはその日を、それ以外は最後に歌った日を開く */}
+      <p className={styles.shareLink}>
+        <Link href={dayShareHref(range.from === range.to ? range.to : undefined)}>
+          1日のまとめを画像にして共有
+        </Link>
+      </p>
 
       <div className={styles.layout}>
         <section className={styles.summary} aria-label={`${label}のまとめ`}>

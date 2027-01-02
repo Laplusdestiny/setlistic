@@ -121,6 +121,20 @@
   opacity: 0.88;
 }
 
+/* 1日のまとめ画像（/stats/day）への入口 */
+.shareLink {
+  margin: 0;
+  padding: 0 20px 14px;
+}
+
+.shareLink a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 /* ───────── 並び ───────── */
 .layout {
   display: flex;
@@ -474,7 +488,8 @@
   .periods {
     padding: 4px 32px 16px;
   }
-  .rangeForm {
+  .rangeForm,
+  .shareLink {
     padding: 0 32px 14px;
   }
   .layout {
