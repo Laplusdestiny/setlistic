@@ -11,6 +11,10 @@ vi.mock("@/lib/format", async (orig) => ({
   ...(await orig<typeof import("@/lib/format")>()),
   todayJst: () => "2026-10-12",
 }));
+vi.mock("next/server", async (orig) => ({
+  ...(await orig<typeof import("next/server")>()),
+  connection: vi.fn(async () => {}),
+}));
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NOT_FOUND");
@@ -44,6 +48,7 @@ import SetlistsPage from "./(app)/setlists/page";
 import SetlistAddPage from "./(app)/setlists/add/page";
 import SetlistDetailPage from "./(app)/setlists/[id]/page";
 import SongPage from "./(app)/songs/[id]/page";
+import DaySharePage from "./(app)/stats/day/page";
 import StatsPage from "./(app)/stats/page";
 import TagsPage from "./(app)/tags/page";
 import LegalLayout from "./(legal)/layout";
@@ -277,6 +282,27 @@ describe("StatsPage", () => {
     expect((await load(StatsPage({ searchParams: params({ period: "x" }) }))).range).toMatchObject({
       period: "year",
     });
+  });
+});
+
+describe("DaySharePage", () => {
+  it("?date= の日を集計する。なければ・読めない・未来の日付なら最後に歌った日", async () => {
+    setup({ tables: { sing_logs: { data: [{ sung_at: "2026-10-03" }] }, songs: { data: [] } } });
+    const dateOf = async (p: Record<string, string>) => {
+      const props = await load(DaySharePage({ searchParams: params(p) }));
+      expect(props).toMatchObject({ days: ["2026-10-03"] });
+      return (props.day as { date: string }).date;
+    };
+    expect(await dateOf({ date: "2026-09-20" })).toBe("2026-09-20");
+    expect(await dateOf({})).toBe("2026-10-03");
+    expect(await dateOf({ date: "2026-02-30" })).toBe("2026-10-03");
+    expect(await dateOf({ date: "2026-10-13" })).toBe("2026-10-03");
+  });
+
+  it("記録が1件もなければ今日", async () => {
+    setup();
+    const props = await load(DaySharePage({ searchParams: params({}) }));
+    expect(props.day).toMatchObject({ date: "2026-10-12", songs: [] });
   });
 });
 

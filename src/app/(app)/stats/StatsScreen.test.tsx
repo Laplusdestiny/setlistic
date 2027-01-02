@@ -75,6 +75,14 @@ describe("StatsScreen", () => {
     expect(screen.queryByRole("region", { name: /歌った回数$/ })).toBeNull();
   });
 
+  it("1日のまとめへのリンクは、1日だけを見ているときはその日、それ以外は日付なし", () => {
+    const href = () => screen.getByRole("link", { name: /1日のまとめ/ }).getAttribute("href");
+    const { rerender } = render(<StatsScreen range={r("today")} today={TODAY} stats={stats} />);
+    expect(href()).toBe(`/stats/day?date=${TODAY}`);
+    rerender(<StatsScreen range={r("year")} today={TODAY} stats={stats} />);
+    expect(href()).toBe("/stats/day");
+  });
+
   it("今日はグラフを出さず、見出しは「今日」。期間の指定欄は出さない", () => {
     render(<StatsScreen range={r("today")} today={TODAY} stats={stats} />);
     expect(screen.getByRole("region", { name: "今日のまとめ" })).toBeInTheDocument();

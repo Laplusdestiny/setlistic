@@ -1,0 +1,192 @@
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding-bottom: calc(48px + env(safe-area-inset-bottom));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 8px
+    calc(20px + env(safe-area-inset-left));
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.back {
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-ink);
+  border-radius: var(--radius-nav);
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 20px 0;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ───────── 日付・一言 ───────── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.field select,
+.field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-input-bg);
+  color: var(--color-ink);
+  /* iPhone で入力時に拡大されないよう 16px 以上 */
+  font-size: 16px;
+}
+
+.field select {
+  cursor: pointer;
+}
+
+.save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.save:hover {
+  color: var(--color-ink);
+  background: var(--color-selected-row);
+}
+
+/* ───────── 共有 ───────── */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+}
+
+/* 画像ができるまでボタンは出ないので、高さだけ先に取って下がずれないようにする */
+.actions {
+  display: flex;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.actions > * {
+  flex: 1;
+  min-height: 48px;
+}
+
+.share {
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-ink);
+  color: var(--color-on-primary);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.share:hover {
+  opacity: 0.88;
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+/* ───────── 画像 ───────── */
+.preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.making {
+  aspect-ratio: 4 / 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 20px;
+  background: var(--color-paper);
+  color: var(--color-ink-muted);
+}
+
+.empty {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--color-ink-muted);
+  border: 1px dashed var(--color-divider-dashed);
+  border-radius: var(--radius-card);
+}
+
+@media (min-width: 900px) {
+  .header {
+    padding: 28px 32px 8px;
+  }
+  .header h1 {
+    font-size: 22px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 320px) minmax(0, 480px);
+    align-items: start;
+    gap: 32px;
+    padding: 8px 32px 0;
+  }
+}

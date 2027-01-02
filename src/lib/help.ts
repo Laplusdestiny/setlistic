@@ -47,7 +47,7 @@ export const HELP_TOC: { label: string; items: HelpTocItem[] }[] = [
       {
         id: "edit",
         label: "曲の編集と歌唱記録",
-        hint: "ジャケット画像・今日歌った！・振り返り・曲のリンク・削除",
+        hint: "ジャケット画像・今日歌った！・振り返り・画像で共有・曲のリンク・削除",
       },
       { id: "tags", label: "タグを使う", hint: "付け方・名前の変更・統合・一括変更" },
       {
