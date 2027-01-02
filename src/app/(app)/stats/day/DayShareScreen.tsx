@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState } from "react";
-import { formatDateShort } from "@/lib/format";
+import { useRouter } from "next/navigation";
+import { startTransition, useEffect, useLayoutEffect, useOptimistic, useState } from "react";
 import { COMMENT_MAX, IMAGE_HEIGHT, IMAGE_WIDTH, renderDayImage } from "@/lib/stats/day-image";
 import { dayShareHref, formatDayTitle, type DaySummary } from "@/lib/stats/day-summary";
 import styles from "./day.module.css";
 
 type Props = {
   day: DaySummary;
-  /** 記録のある最近の日（新しい順） */
+  /** 歌唱記録のある日（新しい順） */
   days: string[];
-  today: string;
 };
 
 /** できあがった画像。どの内容（day・showEase・comment）から作ったかも持ち、古い画像を共有しないようにする */
@@ -25,7 +24,10 @@ const TYPING_WAIT = 400;
 /** この端末の共有メニューに画像を渡せるか */
 const canShareFile = (file: File) => navigator.canShare?.({ files: [file] }) ?? false;
 
-export function DayShareScreen({ day, days, today }: Props) {
+export function DayShareScreen({ day, days }: Props) {
+  const router = useRouter();
+  /** 選んだ日。読み込みが終わるまでは、表示中の日（day）と違う */
+  const [picked, setPicked] = useOptimistic(day.date);
   const [showEase, setShowEase] = useState(true);
   // 一言は画像に入れるだけで、保存しない
   const [comment, setComment] = useState("");
@@ -69,10 +71,18 @@ export function DayShareScreen({ day, days, today }: Props) {
   useLayoutEffect(() => () => setResult(null), []);
 
   const shown = result?.day === day ? result : null;
-  /** いまの入力どおりの画像。共有・保存はこれだけ */
-  const made = shown?.showEase === showEase && shown.comment === comment ? shown : null;
+  /** いまの選択・入力どおりの画像。共有・保存はこれだけ */
+  const made =
+    picked === day.date && shown?.showEase === showEase && shown.comment === comment ? shown : null;
   const title = formatDayTitle(day.date);
   const hasEase = day.ease.some((n) => n > 0);
+
+  function pick(date: string) {
+    startTransition(() => {
+      setPicked(date);
+      router.push(dayShareHref(date));
+    });
+  }
 
   async function share(file: File) {
     setError(null);
@@ -108,37 +118,22 @@ export function DayShareScreen({ day, days, today }: Props) {
       <div className={styles.layout}>
         <div className={styles.controls}>
           {days.length > 0 && (
-            <nav className={styles.days} aria-label="最近歌った日">
-              {days.map((d) => (
-                <Link
-                  key={d}
-                  href={dayShareHref(d)}
-                  aria-current={d === day.date ? "page" : undefined}
-                >
-                  {formatDateShort(d, today)}
-                </Link>
-              ))}
-            </nav>
-          )}
-
-          <form action="/stats/day" method="get" className={styles.dateForm}>
-            <label>
-              <span>ほかの日を選ぶ</span>
-              <input
-                key={day.date}
-                type="date"
-                name="date"
-                defaultValue={day.date}
-                max={today}
-                required
-              />
+            <label className={styles.field}>
+              <span>歌った日</span>
+              <select value={picked} onChange={(e) => pick(e.target.value)}>
+                {!days.includes(day.date) && <option value={day.date}>{title}記録なし</option>}
+                {days.map((d) => (
+                  <option key={d} value={d}>
+                    {formatDayTitle(d)}
+                  </option>
+                ))}
+              </select>
             </label>
-            <button type="submit">表示する</button>
-          </form>
+          )}
 
           {day.songs.length > 0 && (
             <>
-              <label className={styles.comment}>
+              <label className={styles.field}>
                 <span>画像に入れる一言（空なら枠ごと出ません）</span>
                 <input
                   type="text"

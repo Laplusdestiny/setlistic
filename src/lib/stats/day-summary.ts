@@ -135,15 +135,22 @@ export async function getDaySummary(supabase: Client, date: string): Promise<Day
   return summarizeDay(date, (data ?? []) as unknown as DayRow[]);
 }
 
-/** 記録のある最近の日（新しい順）。日付の候補に使う */
-export async function listSingDays(supabase: Client, max = 8): Promise<string[]> {
-  const { data, error } = await supabase
-    .from("sing_logs")
-    .select("sung_at")
-    .order("sung_at", { ascending: false })
-    .limit(500);
-  if (error) throw new Error("歌唱記録の読み込みに失敗しました");
-  return [...new Set((data ?? []).map((l) => l.sung_at as string))].slice(0, max);
+const LOGS_PAGE = 1000;
+
+/** 歌唱記録のある日をすべて（新しい順）。日付の選択肢に使う。1回で読める行数に上限があるので、分けて読む */
+export async function listSingDays(supabase: Client): Promise<string[]> {
+  const days = new Set<string>();
+  for (let from = 0; ; from += LOGS_PAGE) {
+    const { data, error } = await supabase
+      .from("sing_logs")
+      .select("sung_at")
+      .order("sung_at", { ascending: false })
+      .order("id")
+      .range(from, from + LOGS_PAGE - 1);
+    if (error) throw new Error("歌唱記録の読み込みに失敗しました");
+    for (const l of data ?? []) days.add(l.sung_at);
+    if ((data?.length ?? 0) < LOGS_PAGE) return [...days];
+  }
 }
 
 /** 「2027年1月2日（土）」 */

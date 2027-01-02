@@ -290,7 +290,7 @@ describe("DaySharePage", () => {
     setup({ tables: { sing_logs: { data: [{ sung_at: "2026-10-03" }] }, songs: { data: [] } } });
     const dateOf = async (p: Record<string, string>) => {
       const props = await load(DaySharePage({ searchParams: params(p) }));
-      expect(props).toMatchObject({ days: ["2026-10-03"], today: "2026-10-12" });
+      expect(props).toMatchObject({ days: ["2026-10-03"] });
       return (props.day as { date: string }).date;
     };
     expect(await dateOf({ date: "2026-09-20" })).toBe("2026-09-20");

@@ -118,14 +118,24 @@ describe("getDaySummary", () => {
 });
 
 describe("listSingDays", () => {
-  it("同じ日をまとめて、新しい順に max 件まで", async () => {
-    const data = ["2027-01-02", "2027-01-02", "2026-12-25", "2026-11-28"].map((sung_at) => ({
-      sung_at,
-    }));
-    const f = fakeSupabase({ tables: { sing_logs: { data } } });
-    expect(await listSingDays(f.client as unknown as Client, 2)).toEqual([
+  it("歌った日をすべて、同じ日はまとめて新しい順に返す。1回で読みきれない分は続きを読む", async () => {
+    const page = (...days: string[]) => ({ data: days.map((sung_at) => ({ sung_at })) });
+    const f = fakeSupabase({
+      tables: {
+        sing_logs: [
+          page(...Array<string>(999).fill("2027-01-02"), "2026-12-25"),
+          page("2026-12-25", "2026-11-28"),
+        ],
+      },
+    });
+    expect(await listSingDays(f.client as unknown as Client)).toEqual([
       "2027-01-02",
       "2026-12-25",
+      "2026-11-28",
+    ]);
+    expect(f.argsOf("sing_logs", "range")).toEqual([
+      [0, 999],
+      [1000, 1999],
     ]);
   });
 

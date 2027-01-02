@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Activity } from "react";
+import { Activity, startTransition } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderDayImage } from "@/lib/stats/day-image";
 import { summarizeDay } from "@/lib/stats/day-summary";
 import { DayShareScreen } from "./DayShareScreen";
 
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/stats/day-image", () => ({
   COMMENT_MAX: 56,
   IMAGE_WIDTH: 1080,
@@ -29,8 +31,7 @@ const make = (ease: number | null) =>
     },
   ]);
 const day = make(2);
-const show = (d = day) =>
-  render(<DayShareScreen day={d} days={["2027-01-02", "2026-12-25"]} today={TODAY} />);
+const show = (d = day) => render(<DayShareScreen day={d} days={["2027-01-02", "2026-12-25"]} />);
 
 const share = vi.fn();
 const canShare = vi.fn();
@@ -39,6 +40,7 @@ beforeEach(() => {
   vi.mocked(renderDayImage)
     .mockReset()
     .mockResolvedValue(new Blob(["png"]));
+  push.mockReset();
   share.mockReset().mockResolvedValue(undefined);
   canShare.mockReset().mockReturnValue(true);
   Object.assign(navigator, { share, canShare });
@@ -96,7 +98,7 @@ describe("DayShareScreen", () => {
   it("別の画面から戻ったら、捨てた画像は使わずに作り直す。一言は残す", async () => {
     const view = (mode: "visible" | "hidden") => (
       <Activity mode={mode}>
-        <DayShareScreen day={day} days={[]} today={TODAY} />
+        <DayShareScreen day={day} days={[]} />
       </Activity>
     );
     const { rerender } = render(view("visible"));
@@ -172,18 +174,42 @@ describe("DayShareScreen", () => {
     expect(screen.queryByRole("link", { name: "画像を保存" })).toBeNull();
   });
 
-  it("記録のない日は画像を作らない。最近歌った日へ移れる", () => {
+  it("歌った日だけを並べ、選ぶとその日へ移る", async () => {
+    show();
+    const select = screen.getByRole("combobox", { name: "歌った日" });
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "2027年1月2日（土）",
+      "2026年12月25日（金）",
+    ]);
+    expect(select).toHaveValue("2027-01-02");
+    await userEvent.selectOptions(select, "2026-12-25");
+    expect(push).toHaveBeenCalledWith("/stats/day?date=2026-12-25");
+  });
+
+  it("選んだ日を読み込んでいる間は、選んだ日を表示し、前の日の画像は共有・保存させない", async () => {
+    let finish = () => {};
+    // 画面の切り替えは transition の中で進む。読み込みが終わるまで待つ router のまね
+    push.mockImplementation(() => startTransition(() => new Promise<void>((r) => (finish = r))));
+    show();
+    await screen.findByRole("link", { name: "画像を保存" });
+    const select = screen.getByRole("combobox");
+    await userEvent.selectOptions(select, "2026-12-25");
+    expect(select).toHaveValue("2026-12-25");
+    expect(screen.queryByRole("link", { name: "画像を保存" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "画像を共有" })).toBeNull();
+    await act(async () => finish());
+  });
+
+  it("記録のない日は画像を作らず、そう分かるように選択肢の先頭に出す", () => {
     show(summarizeDay("2026-12-31", []));
     expect(screen.getByText(/2026年12月31日（木）\s*の歌唱記録はありません/)).toBeInTheDocument();
     expect(renderDayImage).not.toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "2026/12/25" })).toHaveAttribute(
-      "href",
-      "/stats/day?date=2026-12-25",
-    );
+    expect(screen.getByRole("combobox")).toHaveDisplayValue("2026年12月31日（木）記録なし");
+    expect(screen.getAllByRole("option")).toHaveLength(3);
   });
 
-  it("歌唱記録が1件もなければ、最近の日を出さない", () => {
-    render(<DayShareScreen day={summarizeDay(TODAY, [])} days={[]} today={TODAY} />);
-    expect(screen.queryByRole("navigation")).toBeNull();
+  it("歌唱記録が1件もなければ、日付の選択を出さない", () => {
+    render(<DayShareScreen day={summarizeDay(TODAY, [])} days={[]} />);
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 });
