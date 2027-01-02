@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { formatDateShort } from "@/lib/format";
 import { COMMENT_MAX, IMAGE_HEIGHT, IMAGE_WIDTH, renderDayImage } from "@/lib/stats/day-image";
 import { dayShareHref, formatDayTitle, type DaySummary } from "@/lib/stats/day-summary";
@@ -64,6 +64,10 @@ export function DayShareScreen({ day, days, today }: Props) {
     return () => URL.revokeObjectURL(url);
   }, [url]);
 
+  // cacheComponents では、別の画面へ移っても Activity で隠されるだけで state が残る。隠れるときに上で
+  // 画像を捨てているので、戻ったときに捨てた画像を保存させないよう、結果も消して作り直す
+  useLayoutEffect(() => () => setResult(null), []);
+
   const shown = result?.day === day ? result : null;
   /** いまの入力どおりの画像。共有・保存はこれだけ */
   const made = shown?.showEase === showEase && shown.comment === comment ? shown : null;
@@ -75,8 +79,8 @@ export function DayShareScreen({ day, days, today }: Props) {
     try {
       await navigator.share({ files: [file] });
     } catch (e) {
-      // 共有メニューを閉じただけ（AbortError）は失敗にしない
-      if ((e as DOMException).name === "AbortError") return;
+      // 共有メニューを閉じただけ（AbortError）・開いている間にもう一度押した（InvalidStateError）は失敗にしない
+      if (["AbortError", "InvalidStateError"].includes((e as DOMException).name)) return;
       setError("共有できませんでした。「画像を保存」で保存してから投稿してください。");
     }
   }

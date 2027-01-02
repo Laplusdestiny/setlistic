@@ -77,6 +77,7 @@ describe("fitText", () => {
     expect(fitText(ctx, "夜に駆ける", 5)).toBe("夜に駆ける");
     expect(fitText(ctx, "夜に駆ける", 4)).toBe("夜に駆…");
     expect(fitText(ctx, "🎤🎤🎤", 2)).toBe("🎤…");
+    expect(fitText(ctx, "👨‍👩‍👧👨‍👩‍👧", 8)).toBe("👨‍👩‍👧…"); // 1つが5文字分の、組み合わせの絵文字
   });
 });
 
@@ -87,6 +88,7 @@ describe("wrapText", () => {
     expect(wrapText(ctx, "楽しい", 4, 2)).toEqual(["楽しい"]);
     expect(wrapText(ctx, "とても楽しい", 4, 2)).toEqual(["とても楽", "しい"]);
     expect(wrapText(ctx, "とても楽しい一日だった", 4, 2)).toEqual(["とても楽", "しい一…"]);
+    expect(wrapText(ctx, "楽👨‍👩‍👧", 5, 2)).toEqual(["楽", "👨‍👩‍👧"]);
   });
 });
 
@@ -230,6 +232,7 @@ describe("renderDayImage", () => {
       "700 24px Zen, sans-serif",
       expect.stringContaining("曲0歌手0"),
     );
+    expect(load.mock.calls[0][1]).toContain("の"); // 「n曲の合計時間」
   });
 
   it("フォントやアイコンが読めなくても作る", async () => {

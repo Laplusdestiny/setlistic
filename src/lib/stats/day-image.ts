@@ -43,10 +43,14 @@ export type DayImageOptions = {
 
 type Ctx = CanvasRenderingContext2D;
 
+const segmenter = new Intl.Segmenter("ja");
+/** 見た目の1文字ずつに分ける（👨‍👩‍👧 のような組み合わせの絵文字も1文字） */
+const toChars = (text: string) => Array.from(segmenter.segment(text), (s) => s.segment);
+
 /** 幅に収まらない文字列を「…」で切る。絵文字などの途中では切らない */
 export function fitText(ctx: Pick<Ctx, "measureText">, text: string, max: number): string {
   if (ctx.measureText(text).width <= max) return text;
-  const chars = Array.from(text);
+  const chars = toChars(text);
   while (chars.length > 0 && ctx.measureText(`${chars.join("")}…`).width > max) chars.pop();
   return `${chars.join("").trimEnd()}…`;
 }
@@ -59,7 +63,7 @@ export function wrapText(
   maxLines: number,
 ): string[] {
   const lines: string[] = [];
-  let rest = Array.from(text);
+  let rest = toChars(text);
   while (rest.length > 0 && lines.length < maxLines - 1) {
     let n = rest.length;
     while (n > 1 && ctx.measureText(rest.slice(0, n).join("")).width > max) n--;
@@ -370,7 +374,7 @@ export async function renderDayImage(
     ...[...day.genres, ...day.tags].map((c) => c.name),
     ...EASE_LABELS,
     formatDayTitle(day.date),
-    "Setlistic 歌った曲数組初めてよくアーティスト歌いやすさ「」は日ぶり！ほか×…ジャンルタグ合計時間分0123456789",
+    "Setlistic 歌った曲数組初めてよくアーティスト歌いやすさ「」は日ぶり！ほか×…ジャンルタグの合計時間分0123456789",
   ].join("");
   const [icon] = await Promise.all([
     loadIcon(),

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderDayImage } from "@/lib/stats/day-image";
 import { summarizeDay } from "@/lib/stats/day-summary";
@@ -82,6 +83,36 @@ describe("DayShareScreen", () => {
     share.mockRejectedValueOnce(new DOMException("", "NotAllowedError"));
     await userEvent.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent("画像を保存");
+  });
+
+  it("共有メニューが開いている間にもう一度押しても、失敗とは出さない", async () => {
+    share.mockRejectedValueOnce(new DOMException("", "InvalidStateError"));
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "画像を共有" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  // cacheComponents では画面が Activity で隠されるだけで state が残る
+  it("別の画面から戻ったら、捨てた画像は使わずに作り直す。一言は残す", async () => {
+    const view = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <DayShareScreen day={day} days={[]} today={TODAY} />
+      </Activity>
+    );
+    const { rerender } = render(view("visible"));
+    fireEvent.change(screen.getByRole("textbox", { name: /一言/ }), {
+      target: { value: "楽しい" },
+    });
+    await screen.findByRole("link", { name: "画像を保存" });
+    rerender(view("hidden"));
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:1");
+    rerender(view("visible"));
+    expect(screen.queryByRole("link", { name: "画像を保存" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: /一言/ })).toHaveValue("楽しい");
+    expect(await screen.findByRole("link", { name: "画像を保存" })).toHaveAttribute(
+      "href",
+      "blob:2",
+    );
   });
 
   it("歌いやすさを外すと作り直し、前の画像は捨てる", async () => {
