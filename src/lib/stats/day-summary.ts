@@ -34,8 +34,8 @@ export type DaySummary = {
   genres: DayCount[];
   /** タグごとの曲数。「カラオケ機種」のタグはほぼ全曲に付くので含まない */
   tags: DayCount[];
-  /** 歌った曲の長さの合計（2回歌えば2回分）。長さの分かる曲だけを足し、その曲数を songs に持つ */
-  time: { minutes: number; songs: number };
+  /** 歌った曲の長さの合計（分。2回歌えば2回分）。長さの分からない曲は足さず、1曲も分からなければ null */
+  minutes: number | null;
   /** いちばん久しぶりに歌った曲。COMEBACK_DAYS 日以上あいた曲がなければ null */
   comeback: { title: string; days: number } | null;
   /** よく歌ったアーティストの順（記録に時刻がなく、歌った順は分からないため） */
@@ -114,7 +114,7 @@ export function summarizeDay(date: string, rows: DayRow[]): DaySummary {
         ),
       ),
     ),
-    time: { minutes: Math.round(totalMs / 60_000), songs: timed.length },
+    minutes: timed.length > 0 ? Math.round(totalMs / 60_000) : null,
     comeback,
     songs,
   };

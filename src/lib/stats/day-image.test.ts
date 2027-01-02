@@ -125,7 +125,7 @@ describe("drawDayImage", () => {
     expect(none).not.toContain("タグ");
   });
 
-  it("合計時間は「時間・分」で出し、長さの分からない曲があれば何曲分かを書く", () => {
+  it("合計時間は「時間・分」で出す。長さの分からない曲があっても曲数は書かず、1曲も分からなければ出さない", () => {
     const min = (n: number) => ({ duration_ms: n * 60_000 });
     const long = draw(rows(3, min(29))).all;
     expect(long.slice(long.indexOf("合計時間"), long.indexOf("合計時間") + 5)).toEqual([
@@ -136,7 +136,8 @@ describe("drawDayImage", () => {
       "分",
     ]);
     const some = draw([...rows(2, min(5)), ...rows(1)]).all;
-    expect(some).toContain("2曲の合計時間");
+    expect(some).toContain("合計時間");
+    expect(some.some((t) => t.includes("曲の合計時間"))).toBe(false);
     expect(some).not.toContain("時間");
     expect(draw(rows(2)).all.some((t) => t.includes("合計時間"))).toBe(false);
   });
@@ -249,7 +250,6 @@ describe("renderDayImage", () => {
       "700 24px Zen, sans-serif",
       expect.stringContaining("曲0歌手0"),
     );
-    expect(load.mock.calls[0][1]).toContain("の"); // 「n曲の合計時間」
   });
 
   it("フォントやアイコンが読めなくても作る", async () => {
