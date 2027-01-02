@@ -13,8 +13,8 @@ type Props = {
   days: string[];
 };
 
-/** できあがった画像。どの内容（day・showEase・comment）から作ったかも持ち、古い画像を共有しないようにする */
-type Made = { day: DaySummary; showEase: boolean; comment: string } & (
+/** できあがった画像。どの内容（day・showEase・showFirst・comment）から作ったかも持ち、古い画像を共有しないようにする */
+type Made = { day: DaySummary; showEase: boolean; showFirst: boolean; comment: string } & (
   { file: File; url: string } | { file: null; url: null }
 );
 
@@ -29,6 +29,7 @@ export function DayShareScreen({ day, days }: Props) {
   /** 選んだ日。読み込みが終わるまでは、表示中の日（day）と違う */
   const [picked, setPicked] = useOptimistic(day.date);
   const [showEase, setShowEase] = useState(true);
+  const [showFirst, setShowFirst] = useState(true);
   // 一言は画像に入れるだけで、保存しない
   const [comment, setComment] = useState("");
   const [result, setResult] = useState<Made | null>(null);
@@ -38,10 +39,10 @@ export function DayShareScreen({ day, days }: Props) {
   useEffect(() => {
     if (day.songs.length === 0) return;
     let stale = false;
-    const made = { day, showEase, comment };
+    const made = { day, showEase, showFirst, comment };
     const timer = setTimeout(
       () =>
-        renderDayImage(day, { showEase, comment }).then(
+        renderDayImage(day, { showEase, showFirst, comment }).then(
           (blob) => {
             if (stale) return;
             const file = new File([blob], `setlistic-${day.date}.png`, { type: "image/png" });
@@ -57,7 +58,7 @@ export function DayShareScreen({ day, days }: Props) {
       stale = true;
       clearTimeout(timer);
     };
-  }, [day, showEase, comment]);
+  }, [day, showEase, showFirst, comment]);
 
   // 作り直している間も前の画像を見せておくので、次の画像に替わってから捨てる
   const url = result?.url;
@@ -73,7 +74,12 @@ export function DayShareScreen({ day, days }: Props) {
   const shown = result?.day === day ? result : null;
   /** いまの選択・入力どおりの画像。共有・保存はこれだけ */
   const made =
-    picked === day.date && shown?.showEase === showEase && shown.comment === comment ? shown : null;
+    picked === day.date &&
+    shown?.showEase === showEase &&
+    shown.showFirst === showFirst &&
+    shown.comment === comment
+      ? shown
+      : null;
   const title = formatDayTitle(day.date);
   const hasEase = day.ease.some((n) => n > 0);
 
@@ -153,6 +159,16 @@ export function DayShareScreen({ day, days }: Props) {
                   歌いやすさを画像に載せる
                 </label>
               )}
+              {day.firstTimes > 0 && (
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={showFirst}
+                    onChange={(e) => setShowFirst(e.target.checked)}
+                  />
+                  初めて歌った曲の印と曲数を載せる
+                </label>
+              )}
               <div className={styles.actions}>
                 {made?.file && canShareFile(made.file) && (
                   <button type="button" className={styles.share} onClick={() => share(made.file)}>
@@ -190,7 +206,7 @@ export function DayShareScreen({ day, days }: Props) {
             src={shown.url}
             width={IMAGE_WIDTH}
             height={IMAGE_HEIGHT}
-            alt={`${title}のカラオケのまとめ。${day.songs.length}曲、${day.artists.length}組、初めて歌った曲${day.firstTimes}曲。歌った曲：${day.songs.map((s) => s.title).join("、")}`}
+            alt={`${title}のカラオケのまとめ。${day.songs.length}曲、${day.artists.length}組${shown.showFirst ? `、初めて歌った曲${day.firstTimes}曲` : ""}。歌った曲：${day.songs.map((s) => s.title).join("、")}`}
           />
         ) : (
           <p className={`${styles.preview} ${styles.making}`} role={shown ? "alert" : "status"}>

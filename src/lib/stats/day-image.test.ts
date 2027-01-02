@@ -62,10 +62,16 @@ const rows = (n: number, over: Partial<DayRow> = {}): DayRow[] =>
   }));
 const fonts = { body: "sans-serif", hand: "cursive" };
 
-function draw(r: DayRow[], showEase = true, icon: CanvasImageSource | null = null, comment = "") {
+function draw(
+  r: DayRow[],
+  showEase = true,
+  icon: CanvasImageSource | null = null,
+  comment = "",
+  showFirst = true,
+) {
   const f = fakeCtx();
   const day = summarizeDay("2027-01-02", r);
-  const opts = { showEase, comment, fonts, icon };
+  const opts = { showEase, showFirst, comment, fonts, icon };
   const plan = planDayImage(f.ctx, day, opts);
   drawDayImage(f.ctx, day, opts, plan);
   return { ...f, height: plan.height, all: f.texts.map((t) => t.text) };
@@ -142,6 +148,15 @@ describe("drawDayImage", () => {
     ]);
     expect(all).toEqual(expect.arrayContaining(["2027年1月2日（土）", "SET LIST", "Setlistic"]));
     expect(all).toEqual(expect.arrayContaining(["曲0", "新曲", "初", "×2", "余裕", "辛かった"]));
+  });
+
+  it("「初」を載せないときは、印も「初めて歌った曲」の数も描かない。「×2」は残す", () => {
+    const r = rows(1, { day: [{ ease: 1 }, { ease: 5 }], prev: [] });
+    expect(draw(r).all).toEqual(expect.arrayContaining(["初", "初めて歌った曲", "×2"]));
+    const { all } = draw(r, true, null, "", false);
+    expect(all).not.toContain("初");
+    expect(all).not.toContain("初めて歌った曲");
+    expect(all).toContain("×2");
   });
 
   it("歌いやすさを載せない・記録がないときは、内訳を描かない", () => {
@@ -227,7 +242,9 @@ describe("renderDayImage", () => {
 
   it("画像で使う文字のフォントを読んでから PNG にする", async () => {
     document.documentElement.style.setProperty("--font-zen-kaku", "Zen");
-    await expect(renderDayImage(day, { showEase: true, comment: "" })).resolves.toBe(blob);
+    await expect(
+      renderDayImage(day, { showEase: true, showFirst: true, comment: "" }),
+    ).resolves.toBe(blob);
     expect(load).toHaveBeenCalledWith(
       "700 24px Zen, sans-serif",
       expect.stringContaining("曲0歌手0"),
@@ -238,15 +255,19 @@ describe("renderDayImage", () => {
   it("フォントやアイコンが読めなくても作る", async () => {
     iconOk = false;
     load.mockRejectedValue(new Error("network"));
-    await expect(renderDayImage(day, { showEase: true, comment: "" })).resolves.toBe(blob);
+    await expect(
+      renderDayImage(day, { showEase: true, showFirst: true, comment: "" }),
+    ).resolves.toBe(blob);
   });
 
   it("Canvas が使えない・PNG にできないときは失敗にする", async () => {
     blob = null;
-    await expect(renderDayImage(day, { showEase: true, comment: "" })).rejects.toThrow(
-      "画像を作れませんでした",
-    );
+    await expect(
+      renderDayImage(day, { showEase: true, showFirst: true, comment: "" }),
+    ).rejects.toThrow("画像を作れませんでした");
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
-    await expect(renderDayImage(day, { showEase: true, comment: "" })).rejects.toThrow("Canvas");
+    await expect(
+      renderDayImage(day, { showEase: true, showFirst: true, comment: "" }),
+    ).rejects.toThrow("Canvas");
   });
 });

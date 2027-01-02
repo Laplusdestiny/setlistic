@@ -17,7 +17,7 @@ vi.mock("@/lib/stats/day-image", () => ({
 }));
 
 const TODAY = "2027-01-02";
-const make = (ease: number | null) =>
+const make = (ease: number | null, prev: { sung_at: string }[] = []) =>
   summarizeDay(TODAY, [
     {
       id: "s1",
@@ -27,7 +27,7 @@ const make = (ease: number | null) =>
       duration_ms: null,
       tags: [],
       day: [{ ease }],
-      prev: [],
+      prev,
     },
   ]);
 const day = make(2);
@@ -126,6 +126,21 @@ describe("DayShareScreen", () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:1");
   });
 
+  it("「初」を外すと、印と曲数のない画像に作り直す", async () => {
+    show();
+    expect(await screen.findByRole("img", { name: /初めて歌った曲1曲/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("checkbox", { name: /初めて歌った曲/ }));
+    await waitFor(() => expect(screen.getByRole("img")).toHaveAttribute("src", "blob:2"));
+    expect(vi.mocked(renderDayImage).mock.calls.map((c) => c[1].showFirst)).toEqual([true, false]);
+    expect(screen.getByRole("img")).not.toHaveAccessibleName(/初めて/);
+  });
+
+  it("初めて歌った曲がない日は、「初」の選択肢を出さない", async () => {
+    show(make(2, [{ sung_at: "2026-12-25" }]));
+    await screen.findByRole("img");
+    expect(screen.queryByRole("checkbox", { name: /初めて歌った曲/ })).toBeNull();
+  });
+
   it("一言は入力が止まってから1回だけ画像に入れる。作り直す間は前の画像を見せ、共有はさせない", async () => {
     show();
     await screen.findByRole("link", { name: "画像を保存" });
@@ -164,7 +179,7 @@ describe("DayShareScreen", () => {
   it("歌いやすさの記録がない日は、選択肢を出さない", async () => {
     show(make(null));
     await screen.findByRole("img");
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /歌いやすさ/ })).toBeNull();
   });
 
   it("画像を作れなかったら知らせる", async () => {

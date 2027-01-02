@@ -35,6 +35,8 @@ const ONE_COLUMN_MAX = 8;
 export type DayImageOptions = {
   /** 歌いやすさの内訳を載せるか */
   showEase: boolean;
+  /** 「初」の印と、初めて歌った曲の数を載せるか（記録を付ける前に歌った曲も「初」になるため、外せるようにする） */
+  showFirst: boolean;
   /** 自分で書いた一言。空なら枠ごと出さない */
   comment: string;
   fonts: { body: string; hand: string };
@@ -202,7 +204,9 @@ export function drawDayImage(
   const stats: [name: string, parts: [number, string][]][] = [
     ["歌った曲", [[day.songs.length, "曲"]]],
     ["アーティスト", [[day.artists.length, "組"]]],
-    ["初めて歌った曲", [[day.firstTimes, "曲"]]],
+    ...(opts.showFirst
+      ? ([["初めて歌った曲", [[day.firstTimes, "曲"]]]] as [string, [number, string][]][])
+      : []),
   ];
   // 長さの分からない曲があるときは、何曲分の合計かを書く
   if (timed > 0)
@@ -316,7 +320,10 @@ export function drawDayImage(
 
   shown.forEach((s, i) => {
     const p = cell(i);
-    const badges = [...(s.first ? ["初"] : []), ...(s.count > 1 ? [`×${s.count}`] : [])];
+    const badges = [
+      ...(s.first && opts.showFirst ? ["初"] : []),
+      ...(s.count > 1 ? [`×${s.count}`] : []),
+    ];
     const badge = titleSize * 1.5;
     const w = text(s.title, p.x, p.y, {
       size: titleSize,
@@ -361,7 +368,7 @@ function loadIcon(): Promise<HTMLImageElement | null> {
  */
 export async function renderDayImage(
   day: DaySummary,
-  { showEase, comment }: Pick<DayImageOptions, "showEase" | "comment">,
+  choice: Pick<DayImageOptions, "showEase" | "showFirst" | "comment">,
 ): Promise<Blob> {
   const css = getComputedStyle(document.documentElement);
   const family = (name: string) => {
@@ -382,7 +389,7 @@ export async function renderDayImage(
     Promise.allSettled([
       document.fonts.load(`500 24px ${fonts.body}`, used),
       document.fonts.load(`700 24px ${fonts.body}`, used),
-      document.fonts.load(`600 24px ${fonts.hand}`, `SET LIST${comment}…`),
+      document.fonts.load(`600 24px ${fonts.hand}`, `SET LIST${choice.comment}…`),
     ])
       // next/font の予備フォント（local の Arial）がない端末では load がすぐ失敗するので、
       // 本来のフォントの読み込みが終わるまで待ち直す
@@ -393,7 +400,7 @@ export async function renderDayImage(
   canvas.width = IMAGE_WIDTH;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas を使えません");
-  const opts = { showEase, comment, fonts, icon };
+  const opts = { ...choice, fonts, icon };
   const plan = planDayImage(ctx, day, opts);
   canvas.height = plan.height; // 高さを変えると Canvas の状態が消えるので、描く前に決める
   drawDayImage(ctx, day, opts, plan);
