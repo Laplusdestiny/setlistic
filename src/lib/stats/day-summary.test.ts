@@ -73,13 +73,14 @@ describe("summarizeDay", () => {
     ]);
   });
 
-  it("合計時間は歌った回数分を足す。長さの分からない曲は曲数にも入れない", () => {
+  it("合計時間は歌った回数分を足す。長さの分からない曲は足さず、1曲も分からなければ null", () => {
     const d = summarizeDay(DATE, [
       { ...row("あ", "A", [1, 2]), duration_ms: 240_000 },
       { ...row("い", "A", [1]), duration_ms: 200_000 },
       row("う", "A", [1]),
     ]);
-    expect(d.time).toEqual({ minutes: 11, songs: 2 }); // 680秒
+    expect(d.minutes).toBe(11); // 680秒
+    expect(summarizeDay(DATE, [row("う", "A", [1])]).minutes).toBeNull();
   });
 
   it("90日以上ぶりの曲のうち、いちばん久しぶりの1曲を選ぶ", () => {

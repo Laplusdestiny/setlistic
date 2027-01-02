@@ -199,8 +199,7 @@ export function drawDayImage(
   }
 
   // 数字。1つの枠に「数字・単位」の組を並べる（合計時間は「1時間27分」で2組）
-  const { minutes, songs: timed } = day.time;
-  const hours = Math.floor(minutes / 60);
+  const { minutes } = day;
   const stats: [name: string, parts: [number, string][]][] = [
     ["歌った曲", [[day.songs.length, "曲"]]],
     ["アーティスト", [[day.artists.length, "組"]]],
@@ -208,12 +207,14 @@ export function drawDayImage(
       ? ([["初めて歌った曲", [[day.firstTimes, "曲"]]]] as [string, [number, string][]][])
       : []),
   ];
-  // 長さの分からない曲があるときは、何曲分の合計かを書く
-  if (timed > 0)
+  // 長さの分からない曲（手入力など）は合計に入らないが、歌った曲数とずれて見えるので曲数は書かない
+  if (minutes !== null) {
+    const hours = Math.floor(minutes / 60);
     stats.push([
-      timed === day.songs.length ? "合計時間" : `${timed}曲の合計時間`,
+      "合計時間",
       [...(hours > 0 ? ([[hours, "時間"]] as [number, string][]) : []), [minutes % 60, "分"]],
     ]);
+  }
   const gap = 18;
   const tile = (RIGHT - LEFT - gap * (stats.length - 1)) / stats.length;
   stats.forEach(([name, parts], i) => {
@@ -381,7 +382,7 @@ export async function renderDayImage(
     ...[...day.genres, ...day.tags].map((c) => c.name),
     ...EASE_LABELS,
     formatDayTitle(day.date),
-    "Setlistic 歌った曲数組初めてよくアーティスト歌いやすさ「」は日ぶり！ほか×…ジャンルタグの合計時間分0123456789",
+    "Setlistic 歌った曲数組初めてよくアーティスト歌いやすさ「」は日ぶり！ほか×…ジャンルタグ合計時間分0123456789",
   ].join("");
   const [icon] = await Promise.all([
     loadIcon(),
