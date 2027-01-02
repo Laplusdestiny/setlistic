@@ -26,6 +26,16 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.25.1",
+    date: "2027-01-03",
+    changes: [
+      {
+        kind: "fix",
+        text: "1日のまとめの画像で、手入力で登録した曲があると、合計時間の曲数が歌った曲数と食い違って見えていたのを直しました",
+      },
+    ],
+  },
+  {
     version: "0.25.0",
     date: "2027-01-02",
     changes: [
