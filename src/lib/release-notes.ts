@@ -26,6 +26,16 @@ const KIND_ORDER: ReleaseChangeKind[] = ["feature", "change", "fix"];
 
 export const RELEASES: Release[] = [
   {
+    version: "0.25.0",
+    date: "2027-01-02",
+    changes: [
+      {
+        kind: "feature",
+        text: "カラオケに行った日のまとめを、1枚の画像にして SNS などに共有できるようにしました。歌った曲や初めて歌った曲、歌いやすさの内訳が入ります。振り返りの「1日のまとめを画像にして共有」から開けます",
+      },
+    ],
+  },
+  {
     version: "0.24.0",
     date: "2027-01-01",
     changes: [
